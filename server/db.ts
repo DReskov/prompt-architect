@@ -1,11 +1,10 @@
-import { eq } from "drizzle-orm";
+import { eq, desc, and } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
+import { InsertUser, users, prompts, InsertPrompt, Prompt } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
-// Lazily create the drizzle instance so local tooling can run without a DB.
 export async function getDb() {
   if (!_db && process.env.DATABASE_URL) {
     try {
@@ -89,4 +88,52 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-// TODO: add feature queries here as your schema grows.
+// Prompt CRUD operations
+
+export async function createPrompt(data: InsertPrompt): Promise<Prompt> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.insert(prompts).values(data);
+  const insertId = result[0].insertId;
+  
+  const [newPrompt] = await db.select().from(prompts).where(eq(prompts.id, insertId));
+  return newPrompt;
+}
+
+export async function getUserPrompts(userId: number): Promise<Prompt[]> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db.select().from(prompts).where(eq(prompts.userId, userId)).orderBy(desc(prompts.createdAt));
+}
+
+export async function getPromptById(id: number, userId: number): Promise<Prompt | undefined> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const [prompt] = await db.select().from(prompts).where(and(eq(prompts.id, id), eq(prompts.userId, userId)));
+  return prompt;
+}
+
+export async function deletePrompt(id: number, userId: number): Promise<boolean> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.delete(prompts).where(and(eq(prompts.id, id), eq(prompts.userId, userId)));
+  return result[0].affectedRows > 0;
+}
+
+export async function toggleFavorite(id: number, userId: number): Promise<Prompt | undefined> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const [prompt] = await db.select().from(prompts).where(and(eq(prompts.id, id), eq(prompts.userId, userId)));
+  if (!prompt) return undefined;
+
+  const newFavoriteStatus = prompt.isFavorite === 1 ? 0 : 1;
+  await db.update(prompts).set({ isFavorite: newFavoriteStatus }).where(eq(prompts.id, id));
+
+  const [updated] = await db.select().from(prompts).where(eq(prompts.id, id));
+  return updated;
+}

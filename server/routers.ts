@@ -1,28 +1,127 @@
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, router } from "./_core/trpc";
+import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
+import { z } from "zod";
+import { invokeLLM } from "./_core/llm";
+import { createPrompt, getUserPrompts, deletePrompt, toggleFavorite } from "./db";
+
+const PROMPT_SYSTEM_INSTRUCTIONS = `You are an expert prompt engineer specializing in creating detailed, structured prompts for AI image generation models like Gemini 2.5 Flash (Nano Banana).
+
+Your task is to transform simple user inputs into comprehensive, technically precise prompts that produce ultra-realistic photographs.
+
+RULES:
+1. ALWAYS output in English, regardless of input language
+2. ALWAYS follow the exact 6-section structure below
+3. Be extremely detailed and specific in descriptions
+4. Use professional photography terminology
+5. Include realistic details like skin texture, fabric materials, lighting angles
+
+OUTPUT STRUCTURE (use these exact section headers):
+
+**The Core Scene:**
+[Describe the main scene, subject, action, and setting. Start with "Ultra-realistic 8K professional photograph of..."]
+
+**Identity Preservation Clause:**
+Face, facial features, and hair must remain exactly identical to the uploaded reference photo — no changes to face shape, features, hair color, or length. Expression, skin tone, eyes, lips, brows, and hair must be fully preserved with maximum realism.
+
+**Outfit & Accessories:**
+[Detailed description of clothing, materials, colors, fit, and any accessories like jewelry, bags, watches]
+
+**Lighting & Atmosphere:**
+[Describe lighting direction, quality, color temperature, shadows, and overall mood/atmosphere]
+
+**Background & Environment:**
+[Describe the setting, background elements, depth of field, bokeh effects]
+
+**Technical Specifications:**
+Maximum photorealism, 8K ultra-realistic quality, high gloss on reflective surfaces, and extreme sharpness. Shot to look like it was taken with a professional DSLR camera using a prime lens (e.g., 85mm, f/2.2). Rule: No cinematic filters, no artificial stylization, no distortions — true-to-life ultra-realism is the only goal.`;
 
 export const appRouter = router({
-    // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
   system: systemRouter,
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
     logout: publicProcedure.mutation(({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);
       ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
-      return {
-        success: true,
-      } as const;
+      return { success: true } as const;
     }),
   }),
 
-  // TODO: add feature routers here, e.g.
-  // todo: router({
-  //   list: protectedProcedure.query(({ ctx }) =>
-  //     db.getUserTodos(ctx.user.id)
-  //   ),
-  // }),
+  prompts: router({
+    generate: publicProcedure
+      .input(z.object({
+        sceneDescription: z.string().min(1, "Scene description is required"),
+        outfit: z.string().optional(),
+        lighting: z.string().optional(),
+        accessories: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const userPrompt = `Create a detailed prompt for the following scene:
+
+Scene/Setting: ${input.sceneDescription}
+${input.outfit ? `Outfit/Clothing: ${input.outfit}` : ''}
+${input.lighting ? `Lighting/Time of Day: ${input.lighting}` : ''}
+${input.accessories ? `Accessories: ${input.accessories}` : ''}
+
+Generate a complete, detailed prompt following the 6-section structure.`;
+
+        const response = await invokeLLM({
+          messages: [
+            { role: "system", content: PROMPT_SYSTEM_INSTRUCTIONS },
+            { role: "user", content: userPrompt },
+          ],
+        });
+
+        const generatedPrompt = response.choices[0]?.message?.content || "";
+        
+        return {
+          success: true,
+          generatedPrompt,
+          input,
+        };
+      }),
+
+    save: protectedProcedure
+      .input(z.object({
+        title: z.string().min(1, "Title is required"),
+        sceneDescription: z.string(),
+        outfit: z.string().optional(),
+        lighting: z.string().optional(),
+        accessories: z.string().optional(),
+        generatedPrompt: z.string(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const prompt = await createPrompt({
+          userId: ctx.user.id,
+          title: input.title,
+          sceneDescription: input.sceneDescription,
+          outfit: input.outfit || null,
+          lighting: input.lighting || null,
+          accessories: input.accessories || null,
+          generatedPrompt: input.generatedPrompt,
+        });
+        return prompt;
+      }),
+
+    list: protectedProcedure.query(async ({ ctx }) => {
+      return getUserPrompts(ctx.user.id);
+    }),
+
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        const success = await deletePrompt(input.id, ctx.user.id);
+        return { success };
+      }),
+
+    toggleFavorite: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        const prompt = await toggleFavorite(input.id, ctx.user.id);
+        return prompt;
+      }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;
