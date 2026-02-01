@@ -789,6 +789,96 @@ Output each variation separated by "---VARIATION---"`;
       }),
   }),
 
+  // Lighting Setups
+  lighting: router({
+    list: publicProcedure.query(async () => {
+      const { getDb } = await import("./db");
+      const db = await getDb();
+      if (!db) return [];
+      const { lightingSetups } = await import("../drizzle/schema");
+      return db.select().from(lightingSetups).orderBy(lightingSetups.category);
+    }),
+
+    getByCategory: publicProcedure
+      .input(z.object({ category: z.string() }))
+      .query(async ({ input }) => {
+        const { getDb } = await import("./db");
+        const db = await getDb();
+        if (!db) return [];
+        const { lightingSetups } = await import("../drizzle/schema");
+        const { eq } = await import("drizzle-orm");
+        return db.select().from(lightingSetups).where(eq(lightingSetups.category, input.category));
+      }),
+  }),
+
+  // Camera Bodies
+  cameras: router({
+    list: publicProcedure.query(async () => {
+      const { getDb } = await import("./db");
+      const db = await getDb();
+      if (!db) return [];
+      const { cameraBodies } = await import("../drizzle/schema");
+      return db.select().from(cameraBodies).orderBy(cameraBodies.brand);
+    }),
+  }),
+
+  // Lenses
+  lenses: router({
+    list: publicProcedure.query(async () => {
+      const { getDb } = await import("./db");
+      const db = await getDb();
+      if (!db) return [];
+      const { lenses } = await import("../drizzle/schema");
+      return db.select().from(lenses).orderBy(lenses.focalLength);
+    }),
+  }),
+
+  // Prompt Templates Gallery
+  promptGallery: router({
+    list: publicProcedure.query(async () => {
+      const { getDb } = await import("./db");
+      const db = await getDb();
+      if (!db) return [];
+      const { promptTemplatesGallery } = await import("../drizzle/schema");
+      const { desc } = await import("drizzle-orm");
+      return db.select().from(promptTemplatesGallery).orderBy(desc(promptTemplatesGallery.isFeatured));
+    }),
+
+    getFeatured: publicProcedure.query(async () => {
+      const { getDb } = await import("./db");
+      const db = await getDb();
+      if (!db) return [];
+      const { promptTemplatesGallery } = await import("../drizzle/schema");
+      const { eq } = await import("drizzle-orm");
+      return db.select().from(promptTemplatesGallery).where(eq(promptTemplatesGallery.isFeatured, 1));
+    }),
+
+    getByCategory: publicProcedure
+      .input(z.object({ category: z.string() }))
+      .query(async ({ input }) => {
+        const { getDb } = await import("./db");
+        const db = await getDb();
+        if (!db) return [];
+        const { promptTemplatesGallery } = await import("../drizzle/schema");
+        const { eq } = await import("drizzle-orm");
+        return db.select().from(promptTemplatesGallery).where(eq(promptTemplatesGallery.category, input.category));
+      }),
+
+    incrementUseCount: publicProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        const { getDb } = await import("./db");
+        const db = await getDb();
+        if (!db) return { success: false };
+        const { promptTemplatesGallery } = await import("../drizzle/schema");
+        const { eq, sql } = await import("drizzle-orm");
+        await db.update(promptTemplatesGallery)
+          .set({ useCount: sql`${promptTemplatesGallery.useCount} + 1` })
+          .where(eq(promptTemplatesGallery.id, input.id));
+        return { success: true };
+      }),
+  }),
+
   notifications: router({
     sendFeedback: publicProcedure
       .input(z.object({

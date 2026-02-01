@@ -36,6 +36,13 @@
       "when": 1769986638277,
       "tag": "0004_flat_zaran",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1769987941860,
+      "tag": "0005_friendly_doomsday",
+      "breakpoints": true
     }
   ]
 }

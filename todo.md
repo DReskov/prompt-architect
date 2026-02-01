@@ -128,3 +128,31 @@
 - [x] Feature Tooltips - Objašnjenja za svaku značajku
 - [x] Video Tutorials - Kratki video vodiči
 - [x] Best Practices Guide - Savjeti za najbolje rezultate
+
+
+## v2.1 - Godzilla FINAL CUT 🎬 ✅ COMPLETED
+
+### 💡 Lighting Setup Selector
+- [x] Research professional lighting patterns (Rembrandt, Butterfly, Split, Loop, Broad, Short)
+- [x] Document equipment for each setup (softbox, beauty dish, reflector, spot light, ring light)
+- [x] Create lighting setup database with visual descriptions
+- [x] Implement Lighting Setup Selector component
+- [x] Auto-generate lighting description for prompts
+
+### 📷 Camera & Lens Guide
+- [x] Research best cameras for different photography styles
+- [x] Document lens recommendations by use case (portrait, fashion, street, editorial)
+- [x] Include focal length, aperture, and effect descriptions
+- [x] Create Camera & Lens Selector component
+- [x] Auto-generate technical specs for prompts
+
+### 📚 Prompt Templates Gallery
+- [x] Create curated collection of proven prompts
+- [x] Organize by category (Fashion Week, Beach, Business, Lifestyle, Travel)
+- [x] Include example results/descriptions
+- [x] Implement gallery UI with search and filters
+
+### 🚀 Export to Gemini
+- [x] Create "Open in Gemini" button
+- [x] Pre-fill prompt in Gemini interface
+- [x] Handle URL encoding for long prompts

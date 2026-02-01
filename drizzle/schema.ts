@@ -497,3 +497,138 @@ export const favoritePoses = mysqlTable("favoritePoses", {
 
 export type FavoritePose = typeof favoritePoses.$inferSelect;
 export type InsertFavoritePose = typeof favoritePoses.$inferInsert;
+
+
+// ============================================
+// v2.1 - GODZILLA FINAL CUT
+// ============================================
+
+/**
+ * Lighting Setups - Professional photography lighting patterns
+ */
+export const lightingSetups = mysqlTable("lightingSetups", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 100 }).notNull(),
+  category: varchar("category", { length: 50 }).notNull(), // rembrandt, butterfly, split, loop, clamshell, etc.
+  description: text("description"),
+  // Equipment needed
+  equipment: text("equipment"), // JSON array of equipment items
+  // Setup details
+  keyLightPosition: varchar("keyLightPosition", { length: 100 }),
+  fillLightPosition: varchar("fillLightPosition", { length: 100 }),
+  modifiers: text("modifiers"), // softbox, beauty dish, umbrella, etc.
+  // Effect
+  effectDescription: text("effectDescription"),
+  bestFor: text("bestFor"), // use cases
+  // Prompt generation
+  promptSnippet: text("promptSnippet").notNull(),
+  // Metadata
+  difficulty: varchar("difficulty", { length: 20 }), // beginner, intermediate, advanced
+  isBuiltIn: int("isBuiltIn").default(1).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type LightingSetup = typeof lightingSetups.$inferSelect;
+export type InsertLightingSetup = typeof lightingSetups.$inferInsert;
+
+/**
+ * Camera Bodies - Professional camera recommendations
+ */
+export const cameraBodies = mysqlTable("cameraBodies", {
+  id: int("id").autoincrement().primaryKey(),
+  brand: varchar("brand", { length: 50 }).notNull(), // Sony, Canon, Nikon, Fujifilm, Hasselblad
+  model: varchar("model", { length: 100 }).notNull(),
+  sensorType: varchar("sensorType", { length: 50 }), // full-frame, APS-C, medium-format
+  resolution: varchar("resolution", { length: 20 }), // e.g., "61MP"
+  // Best for
+  bestFor: text("bestFor"), // portraits, fashion, events, etc.
+  keyFeatures: text("keyFeatures"),
+  // Prompt generation
+  promptSnippet: text("promptSnippet").notNull(),
+  isBuiltIn: int("isBuiltIn").default(1).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type CameraBody = typeof cameraBodies.$inferSelect;
+export type InsertCameraBody = typeof cameraBodies.$inferInsert;
+
+/**
+ * Lenses - Professional lens recommendations
+ */
+export const lenses = mysqlTable("lenses", {
+  id: int("id").autoincrement().primaryKey(),
+  focalLength: varchar("focalLength", { length: 50 }).notNull(), // 50mm, 85mm, 135mm, 70-200mm
+  maxAperture: varchar("maxAperture", { length: 20 }).notNull(), // f/1.4, f/1.8, f/2.8
+  lensType: varchar("lensType", { length: 50 }), // prime, zoom
+  // Characteristics
+  description: text("description"),
+  characteristics: text("characteristics"), // compression, bokeh quality, etc.
+  bestFor: text("bestFor"), // headshots, full-body, environmental, etc.
+  // Aperture guide
+  apertureGuide: text("apertureGuide"), // JSON with recommended apertures by use case
+  // Prompt generation
+  promptSnippet: text("promptSnippet").notNull(),
+  isBuiltIn: int("isBuiltIn").default(1).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type Lens = typeof lenses.$inferSelect;
+export type InsertLens = typeof lenses.$inferInsert;
+
+/**
+ * Prompt Templates Gallery - Curated collection of proven prompts
+ */
+export const promptTemplatesGallery = mysqlTable("promptTemplatesGallery", {
+  id: int("id").autoincrement().primaryKey(),
+  title: varchar("title", { length: 255 }).notNull(),
+  category: varchar("category", { length: 100 }).notNull(), // Fashion Week, Beach, Business, Travel, etc.
+  subcategory: varchar("subcategory", { length: 100 }),
+  description: text("description"),
+  // Template content
+  fullPrompt: text("fullPrompt").notNull(),
+  // Customizable fields
+  customizableFields: text("customizableFields"), // JSON array of fields user can modify
+  // Metadata
+  difficulty: varchar("difficulty", { length: 20 }),
+  estimatedQuality: int("estimatedQuality"), // 1-10 rating
+  tags: text("tags"), // JSON array of tags
+  // Usage stats
+  useCount: int("useCount").default(0).notNull(),
+  // Settings
+  isBuiltIn: int("isBuiltIn").default(1).notNull(),
+  isFeatured: int("isFeatured").default(0).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type PromptTemplateGallery = typeof promptTemplatesGallery.$inferSelect;
+export type InsertPromptTemplateGallery = typeof promptTemplatesGallery.$inferInsert;
+
+/**
+ * User favorite lighting setups
+ */
+export const userFavoriteLighting = mysqlTable("userFavoriteLighting", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  lightingSetupId: int("lightingSetupId").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type UserFavoriteLighting = typeof userFavoriteLighting.$inferSelect;
+export type InsertUserFavoriteLighting = typeof userFavoriteLighting.$inferInsert;
+
+/**
+ * User favorite camera/lens combinations
+ */
+export const userFavoriteCameraLens = mysqlTable("userFavoriteCameraLens", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  cameraBodyId: int("cameraBodyId"),
+  lensId: int("lensId"),
+  combinationName: varchar("combinationName", { length: 255 }),
+  notes: text("notes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type UserFavoriteCameraLens = typeof userFavoriteCameraLens.$inferSelect;
+export type InsertUserFavoriteCameraLens = typeof userFavoriteCameraLens.$inferInsert;

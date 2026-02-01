@@ -32,6 +32,9 @@ import { NegativePromptGenerator } from "@/components/NegativePromptGenerator";
 import { PromptVariations } from "@/components/PromptVariations";
 import { StoryMode } from "@/components/StoryMode";
 import { Tutorial, TutorialButton } from "@/components/Tutorial";
+import { LightingSetupSelector } from "@/components/LightingSetupSelector";
+import { CameraLensSelector } from "@/components/CameraLensSelector";
+import { PromptTemplatesGallery } from "@/components/PromptTemplatesGallery";
 
 export default function Home() {
   const { user, isAuthenticated } = useAuth();
@@ -51,6 +54,13 @@ export default function Home() {
   const [stylePresetData, setStylePresetData] = useState<any>(null);
   const [cameraAngleData, setCameraAngleData] = useState<any>(null);
   const [expressionData, setExpressionData] = useState<any>(null);
+  
+  // Lighting & Camera state
+  const [selectedLighting, setSelectedLighting] = useState<string | undefined>();
+  const [lightingSnippet, setLightingSnippet] = useState("");
+  const [selectedCameraLens, setSelectedCameraLens] = useState<string | undefined>();
+  const [cameraSnippet, setCameraSnippet] = useState("");
+  const [lensSnippet, setLensSnippet] = useState("");
   
   // UI state
   const [generatedPrompt, setGeneratedPrompt] = useState("");
@@ -157,6 +167,12 @@ export default function Home() {
     }
     if (expressionData) {
       enhancedScene += `. Expression: ${expressionData.promptSnippet}`;
+    }
+    if (lightingSnippet) {
+      enhancedScene += `. Lighting: ${lightingSnippet}`;
+    }
+    if (cameraSnippet || lensSnippet) {
+      enhancedScene += `. Technical: ${cameraSnippet} ${lensSnippet}`;
     }
     
     generateMutation.mutate({
@@ -497,6 +513,25 @@ export default function Home() {
                           sceneDescription={sceneDescription}
                           onGenerate={setNegativePrompt}
                         />
+                        
+                        {/* Lighting Setup */}
+                        <LightingSetupSelector
+                          onSelect={(snippet, name) => {
+                            setLightingSnippet(snippet);
+                            setSelectedLighting(name);
+                          }}
+                          selectedSetup={selectedLighting}
+                        />
+                        
+                        {/* Camera & Lens */}
+                        <CameraLensSelector
+                          onSelect={(camSnippet, lensSnip, combinedName) => {
+                            setCameraSnippet(camSnippet);
+                            setLensSnippet(lensSnip);
+                            setSelectedCameraLens(combinedName);
+                          }}
+                          selectedCombination={selectedCameraLens}
+                        />
                       </CollapsibleContent>
                     </Collapsible>
 
@@ -711,6 +746,14 @@ export default function Home() {
                   </CardContent>
                 </Card>
               )}
+
+              {/* Prompt Templates Gallery */}
+              <PromptTemplatesGallery 
+                onUseTemplate={(prompt) => {
+                  setGeneratedPrompt(prompt);
+                  toast.success("Template loaded! Customize it as needed.");
+                }}
+              />
 
               {/* Trending Prompts */}
               <TrendingPrompts prompts={[]} />
