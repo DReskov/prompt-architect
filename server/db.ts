@@ -137,3 +137,78 @@ export async function toggleFavorite(id: number, userId: number): Promise<Prompt
   const [updated] = await db.select().from(prompts).where(eq(prompts.id, id));
   return updated;
 }
+
+
+// Import additional types
+import { Pose, Template, TrendingPrompt, PromptShare, poses, templates, trendingPrompts, promptShares } from "../drizzle/schema";
+
+// Pose operations
+
+export async function getPoses(): Promise<Pose[]> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.select().from(poses);
+}
+
+export async function createPose(name: string, description?: string): Promise<Pose> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(poses).values({ name, description });
+  const insertId = result[0].insertId;
+  const [newPose] = await db.select().from(poses).where(eq(poses.id, insertId));
+  return newPose;
+}
+
+// Template operations
+
+export async function getTemplates(): Promise<Template[]> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.select().from(templates);
+}
+
+export async function getTemplatesByCategory(category: string): Promise<Template[]> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.select().from(templates).where(eq(templates.category, category));
+}
+
+// Trending prompts operations
+
+export async function getTrendingPrompts(limit: number = 5): Promise<TrendingPrompt[]> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.select().from(trendingPrompts).orderBy(desc(trendingPrompts.viewCount)).limit(limit);
+}
+
+export async function recordPromptView(promptId: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const existing = await db.select().from(trendingPrompts).where(eq(trendingPrompts.promptId, promptId));
+  if (existing.length > 0) {
+    await db.update(trendingPrompts).set({ viewCount: existing[0].viewCount + 1 }).where(eq(trendingPrompts.promptId, promptId));
+  } else {
+    await db.insert(trendingPrompts).values({ promptId, viewCount: 1 });
+  }
+}
+
+export async function recordPromptShare(promptId: number, userId?: number, platform?: string, shareUrl?: string): Promise<PromptShare> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(promptShares).values({ promptId, userId, platform, shareUrl });
+  const insertId = result[0].insertId;
+  const [newShare] = await db.select().from(promptShares).where(eq(promptShares.id, insertId));
+  
+  // Also update trending count
+  const existing = await db.select().from(trendingPrompts).where(eq(trendingPrompts.promptId, promptId));
+  if (existing.length > 0) {
+    await db.update(trendingPrompts).set({ shareCount: existing[0].shareCount + 1 }).where(eq(trendingPrompts.promptId, promptId));
+  } else {
+    await db.insert(trendingPrompts).values({ promptId, shareCount: 1 });
+  }
+  
+  return newShare;
+}

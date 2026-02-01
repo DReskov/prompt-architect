@@ -5,7 +5,7 @@ import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 import { invokeLLM } from "./_core/llm";
 import { notifyOwner } from "./_core/notification";
-import { createPrompt, getUserPrompts, deletePrompt, toggleFavorite } from "./db";
+import { createPrompt, getUserPrompts, deletePrompt, toggleFavorite, getPoses, getTemplates, getTemplatesByCategory, getTrendingPrompts, recordPromptView, recordPromptShare } from "./db";
 
 const PROMPT_SYSTEM_INSTRUCTIONS = `You are an expert prompt engineer specializing in creating detailed, structured prompts for AI image generation models like Gemini 2.5 Flash (Nano Banana).
 
@@ -56,6 +56,7 @@ export const appRouter = router({
         outfit: z.string().optional(),
         lighting: z.string().optional(),
         accessories: z.string().optional(),
+        pose: z.string().optional(),
       }))
       .mutation(async ({ input }) => {
         const userPrompt = `Create a detailed prompt for the following scene:
@@ -64,6 +65,7 @@ Scene/Setting: ${input.sceneDescription}
 ${input.outfit ? `Outfit/Clothing: ${input.outfit}` : ''}
 ${input.lighting ? `Lighting/Time of Day: ${input.lighting}` : ''}
 ${input.accessories ? `Accessories: ${input.accessories}` : ''}
+${input.pose ? `Pose/Position: ${input.pose}` : ''}
 
 Generate a complete, detailed prompt following the 6-section structure.`;
 
@@ -121,6 +123,39 @@ Generate a complete, detailed prompt following the 6-section structure.`;
       .mutation(async ({ ctx, input }) => {
         const prompt = await toggleFavorite(input.id, ctx.user.id);
         return prompt;
+      }),
+
+    share: publicProcedure
+      .input(z.object({
+        promptId: z.number(),
+        platform: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const shareUrl = `${process.env.VITE_APP_ID || 'prompt-architect'}/shared/${input.promptId}`;
+        await recordPromptShare(input.promptId, undefined, input.platform, shareUrl);
+        return { success: true, shareUrl };
+      }),
+
+    trending: publicProcedure.query(async () => {
+      return getTrendingPrompts(10);
+    }),
+  }),
+
+  poses: router({
+    list: publicProcedure.query(async () => {
+      return getPoses();
+    }),
+  }),
+
+  templates: router({
+    list: publicProcedure.query(async () => {
+      return getTemplates();
+    }),
+
+    byCategory: publicProcedure
+      .input(z.object({ category: z.string() }))
+      .query(async ({ input }) => {
+        return getTemplatesByCategory(input.category);
       }),
   }),
 

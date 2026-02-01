@@ -38,3 +38,65 @@ export const prompts = mysqlTable("prompts", {
 
 export type Prompt = typeof prompts.$inferSelect;
 export type InsertPrompt = typeof prompts.$inferInsert;
+
+/**
+ * Pose options for character positioning
+ */
+export const poses = mysqlTable("poses", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 50 }).notNull().unique(),
+  description: text("description"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type Pose = typeof poses.$inferSelect;
+export type InsertPose = typeof poses.$inferInsert;
+
+/**
+ * Prompt templates for quick generation
+ */
+export const templates = mysqlTable("templates", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 100 }).notNull(),
+  category: varchar("category", { length: 50 }).notNull(),
+  description: text("description"),
+  sceneTemplate: text("sceneTemplate").notNull(),
+  outfitTemplate: text("outfitTemplate"),
+  lightingTemplate: text("lightingTemplate"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type Template = typeof templates.$inferSelect;
+export type InsertTemplate = typeof templates.$inferInsert;
+
+/**
+ * Trending prompts for analytics
+ */
+export const trendingPrompts = mysqlTable("trendingPrompts", {
+  id: int("id").autoincrement().primaryKey(),
+  promptId: int("promptId").notNull(),
+  userId: int("userId"),
+  viewCount: int("viewCount").default(0).notNull(),
+  shareCount: int("shareCount").default(0).notNull(),
+  shareUrl: varchar("shareUrl", { length: 255 }).unique(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type TrendingPrompt = typeof trendingPrompts.$inferSelect;
+export type InsertTrendingPrompt = typeof trendingPrompts.$inferInsert;
+
+/**
+ * Prompt shares for tracking social shares
+ */
+export const promptShares = mysqlTable("promptShares", {
+  id: int("id").autoincrement().primaryKey(),
+  promptId: int("promptId").notNull(),
+  userId: int("userId"),
+  platform: varchar("platform", { length: 50 }),
+  shareUrl: varchar("shareUrl", { length: 255 }).unique(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type PromptShare = typeof promptShares.$inferSelect;
+export type InsertPromptShare = typeof promptShares.$inferInsert;

@@ -39,3 +39,16 @@
 - [x] Fix SEO: Add H2 headings on home page
 - [x] Fix SEO: Add keywords and keyword-rich content
 - [x] Test SEO improvements
+
+
+## New Features - v1.2
+- [x] Add Pose Selection (Standing, Sitting, Lying, etc.)
+- [x] Add Image Upload functionality
+- [x] Implement image analysis with LLM to extract details
+- [x] Generate prompt from uploaded image
+- [x] Add Trending Prompts section on home page
+- [x] Create Prompt Templates (Fashion, Travel, Business, Lifestyle)
+- [x] Implement Share Prompt functionality with URL
+- [x] Add social media share buttons
+- [x] Store trending data in database
+- [x] Create trending prompts analytics

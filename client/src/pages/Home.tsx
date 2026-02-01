@@ -7,10 +7,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { Wand2, Copy, Check, Save, BookOpen, Sparkles, Menu, X, Library } from "lucide-react";
+import { Wand2, Copy, Check, Save, BookOpen, Sparkles, Menu, X, Library, Share2 } from "lucide-react";
 import { Link } from "wouter";
 import { getLoginUrl } from "@/const";
+import PoseSelector from "@/components/PoseSelector";
+import TemplateSelector from "@/components/TemplateSelector";
+import ImageUploadAnalyzer from "@/components/ImageUploadAnalyzer";
+import TrendingPrompts from "@/components/TrendingPrompts";
 
 export default function Home() {
   const { user, isAuthenticated } = useAuth();
@@ -18,11 +23,13 @@ export default function Home() {
   const [outfit, setOutfit] = useState("");
   const [lighting, setLighting] = useState("");
   const [accessories, setAccessories] = useState("");
+  const [pose, setPose] = useState<string | null>(null);
   const [generatedPrompt, setGeneratedPrompt] = useState("");
   const [copied, setCopied] = useState(false);
   const [saveTitle, setSaveTitle] = useState("");
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState("manual");
 
   const generateMutation = trpc.prompts.generate.useMutation({
     onSuccess: (data) => {
@@ -46,6 +53,16 @@ export default function Home() {
     },
   });
 
+  const shareMutation = trpc.prompts.share.useMutation({
+    onSuccess: (data) => {
+      navigator.clipboard.writeText(data.shareUrl);
+      toast.success("Share link copied to clipboard!");
+    },
+    onError: (error) => {
+      toast.error("Failed to share prompt: " + error.message);
+    },
+  });
+
   const handleGenerate = () => {
     if (!sceneDescription.trim()) {
       toast.error("Please enter a scene description");
@@ -56,6 +73,7 @@ export default function Home() {
       outfit: outfit || undefined,
       lighting: lighting || undefined,
       accessories: accessories || undefined,
+      pose: pose || undefined,
     });
   };
 
@@ -83,6 +101,26 @@ export default function Home() {
       accessories: accessories || undefined,
       generatedPrompt,
     });
+  };
+
+  const handleShare = () => {
+    if (generatedPrompt) {
+      shareMutation.mutate({ promptId: 0 });
+    }
+  };
+
+  const handleImageAnalyzed = (analysis: any) => {
+    setSceneDescription(analysis.scene);
+    setOutfit(analysis.outfit);
+    setLighting(analysis.lighting);
+    setAccessories(analysis.accessories);
+    setPose(analysis.pose);
+    setActiveTab("manual");
+  };
+
+  const handleTemplateSelect = (category: string) => {
+    setSceneDescription(`A professional ${category.toLowerCase()} photoshoot`);
+    toast.info(`Template "${category}" loaded. Customize the details below.`);
   };
 
   return (
@@ -177,7 +215,7 @@ export default function Home() {
         </div>
 
         <div className="grid gap-6 lg:grid-cols-2">
-          {/* Input Form */}
+          {/* Input Form with Tabs */}
           <Card className="bg-card border-border">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -188,161 +226,194 @@ export default function Home() {
                 Enter your scene details in Croatian or English. The output will always be in English.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-5">
-              <div className="space-y-2">
-                <Label htmlFor="scene" className="text-base font-medium">
-                  Scene Description <span className="text-destructive">*</span>
-                </Label>
-                <Textarea
-                  id="scene"
-                  placeholder="e.g., Woman walking down a busy Manhattan street, confident pose..."
-                  value={sceneDescription}
-                  onChange={(e) => setSceneDescription(e.target.value)}
-                  className="min-h-[120px] text-base bg-input border-border resize-none"
-                />
-              </div>
+            <CardContent>
+              <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+                <TabsList className="grid w-full grid-cols-3 mb-4">
+                  <TabsTrigger value="manual" className="text-xs md:text-sm">Manual</TabsTrigger>
+                  <TabsTrigger value="template" className="text-xs md:text-sm">Template</TabsTrigger>
+                  <TabsTrigger value="upload" className="text-xs md:text-sm">Upload</TabsTrigger>
+                </TabsList>
 
-              <div className="space-y-2">
-                <Label htmlFor="outfit" className="text-base font-medium">
-                  Outfit / Clothing
-                </Label>
-                <Textarea
-                  id="outfit"
-                  placeholder="e.g., Elegant pink business suit, white silk blouse..."
-                  value={outfit}
-                  onChange={(e) => setOutfit(e.target.value)}
-                  className="min-h-[80px] text-base bg-input border-border resize-none"
-                />
-              </div>
+                <TabsContent value="manual" className="space-y-5">
+                  <div className="space-y-2">
+                    <Label htmlFor="scene" className="text-base font-medium">
+                      Scene Description <span className="text-destructive">*</span>
+                    </Label>
+                    <Textarea
+                      id="scene"
+                      placeholder="e.g., Woman walking down a busy Manhattan street, confident pose..."
+                      value={sceneDescription}
+                      onChange={(e) => setSceneDescription(e.target.value)}
+                      className="min-h-[120px] text-base bg-input border-border resize-none"
+                    />
+                  </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="lighting" className="text-base font-medium">
-                  Lighting / Time of Day
-                </Label>
-                <Input
-                  id="lighting"
-                  placeholder="e.g., Golden hour, bright sunny day, neon night lights..."
-                  value={lighting}
-                  onChange={(e) => setLighting(e.target.value)}
-                  className="text-base bg-input border-border h-12"
-                />
-              </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="outfit" className="text-base font-medium">
+                      Outfit / Clothing
+                    </Label>
+                    <Textarea
+                      id="outfit"
+                      placeholder="e.g., Elegant pink business suit, white silk blouse..."
+                      value={outfit}
+                      onChange={(e) => setOutfit(e.target.value)}
+                      className="min-h-[80px] text-base bg-input border-border resize-none"
+                    />
+                  </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="accessories" className="text-base font-medium">
-                  Accessories (Optional)
-                </Label>
-                <Input
-                  id="accessories"
-                  placeholder="e.g., Designer handbag, gold watch, sunglasses..."
-                  value={accessories}
-                  onChange={(e) => setAccessories(e.target.value)}
-                  className="text-base bg-input border-border h-12"
-                />
-              </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="lighting" className="text-base font-medium">
+                      Lighting / Time of Day
+                    </Label>
+                    <Input
+                      id="lighting"
+                      placeholder="e.g., Golden hour, bright sunny day, neon night lights..."
+                      value={lighting}
+                      onChange={(e) => setLighting(e.target.value)}
+                      className="text-base bg-input border-border h-12"
+                    />
+                  </div>
 
-              <Button
-                onClick={handleGenerate}
-                disabled={generateMutation.isPending || !sceneDescription.trim()}
-                className="w-full h-14 text-lg font-semibold glow-primary"
-                size="lg"
-              >
-                {generateMutation.isPending ? (
-                  <>
-                    <Wand2 className="mr-2 h-5 w-5 animate-spin" />
-                    Generating...
-                  </>
-                ) : (
-                  <>
-                    <Wand2 className="mr-2 h-5 w-5" />
-                    Generate Prompt
-                  </>
-                )}
-              </Button>
+                  <div className="space-y-2">
+                    <Label htmlFor="accessories" className="text-base font-medium">
+                      Accessories (Optional)
+                    </Label>
+                    <Input
+                      id="accessories"
+                      placeholder="e.g., Designer handbag, gold watch, sunglasses..."
+                      value={accessories}
+                      onChange={(e) => setAccessories(e.target.value)}
+                      className="text-base bg-input border-border h-12"
+                    />
+                  </div>
+
+                  <PoseSelector selectedPose={pose} onPoseSelect={setPose} />
+
+                  <Button
+                    onClick={handleGenerate}
+                    disabled={generateMutation.isPending || !sceneDescription.trim()}
+                    className="w-full h-14 text-lg font-semibold glow-primary"
+                    size="lg"
+                  >
+                    {generateMutation.isPending ? (
+                      <>
+                        <Wand2 className="mr-2 h-5 w-5 animate-spin" />
+                        Generating...
+                      </>
+                    ) : (
+                      <>
+                        <Wand2 className="mr-2 h-5 w-5" />
+                        Generate Prompt
+                      </>
+                    )}
+                  </Button>
+                </TabsContent>
+
+                <TabsContent value="template">
+                  <TemplateSelector onTemplateSelect={handleTemplateSelect} />
+                </TabsContent>
+
+                <TabsContent value="upload">
+                  <ImageUploadAnalyzer onImageAnalyzed={handleImageAnalyzed} />
+                </TabsContent>
+              </Tabs>
             </CardContent>
           </Card>
 
           {/* Output Display */}
-          <Card className="bg-card border-border">
-            <CardHeader>
-              <CardTitle className="flex items-center justify-between">
-                <span className="flex items-center gap-2">
-                  <Sparkles className="h-5 w-5 text-primary" />
-                  Generated Prompt
-                </span>
-                {generatedPrompt && (
-                  <div className="flex gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={handleCopy}
-                      className="h-9"
-                    >
-                      {copied ? (
-                        <Check className="h-4 w-4 text-green-500" />
-                      ) : (
-                        <Copy className="h-4 w-4" />
-                      )}
-                    </Button>
-                    {isAuthenticated && (
-                      <Dialog open={saveDialogOpen} onOpenChange={setSaveDialogOpen}>
-                        <DialogTrigger asChild>
-                          <Button variant="outline" size="sm" className="h-9">
-                            <Save className="h-4 w-4" />
-                          </Button>
-                        </DialogTrigger>
-                        <DialogContent className="bg-card border-border">
-                          <DialogHeader>
-                            <DialogTitle>Save to Library</DialogTitle>
-                            <DialogDescription>
-                              Give your prompt a memorable title to find it later.
-                            </DialogDescription>
-                          </DialogHeader>
-                          <div className="py-4">
-                            <Label htmlFor="save-title">Title</Label>
-                            <Input
-                              id="save-title"
-                              value={saveTitle}
-                              onChange={(e) => setSaveTitle(e.target.value)}
-                              placeholder="e.g., Manhattan Business Woman"
-                              className="mt-2 bg-input border-border"
-                            />
-                          </div>
-                          <DialogFooter>
-                            <Button
-                              onClick={handleSave}
-                              disabled={saveMutation.isPending}
-                            >
-                              {saveMutation.isPending ? "Saving..." : "Save Prompt"}
+          <div className="space-y-6">
+            <Card className="bg-card border-border">
+              <CardHeader>
+                <CardTitle className="flex items-center justify-between">
+                  <span className="flex items-center gap-2">
+                    <Sparkles className="h-5 w-5 text-primary" />
+                    Generated Prompt
+                  </span>
+                  {generatedPrompt && (
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={handleCopy}
+                        className="h-9"
+                      >
+                        {copied ? (
+                          <Check className="h-4 w-4 text-green-500" />
+                        ) : (
+                          <Copy className="h-4 w-4" />
+                        )}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={handleShare}
+                        className="h-9"
+                      >
+                        <Share2 className="h-4 w-4" />
+                      </Button>
+                      {isAuthenticated && (
+                        <Dialog open={saveDialogOpen} onOpenChange={setSaveDialogOpen}>
+                          <DialogTrigger asChild>
+                            <Button variant="outline" size="sm" className="h-9">
+                              <Save className="h-4 w-4" />
                             </Button>
-                          </DialogFooter>
-                        </DialogContent>
-                      </Dialog>
-                    )}
+                          </DialogTrigger>
+                          <DialogContent className="bg-card border-border">
+                            <DialogHeader>
+                              <DialogTitle>Save to Library</DialogTitle>
+                              <DialogDescription>
+                                Give your prompt a memorable title to find it later.
+                              </DialogDescription>
+                            </DialogHeader>
+                            <div className="py-4">
+                              <Label htmlFor="save-title">Title</Label>
+                              <Input
+                                id="save-title"
+                                value={saveTitle}
+                                onChange={(e) => setSaveTitle(e.target.value)}
+                                placeholder="e.g., Manhattan Business Woman"
+                                className="mt-2 bg-input border-border"
+                              />
+                            </div>
+                            <DialogFooter>
+                              <Button
+                                onClick={handleSave}
+                                disabled={saveMutation.isPending}
+                              >
+                                {saveMutation.isPending ? "Saving..." : "Save Prompt"}
+                              </Button>
+                            </DialogFooter>
+                          </DialogContent>
+                        </Dialog>
+                      )}
+                    </div>
+                  )}
+                </CardTitle>
+                <CardDescription>
+                  Your structured prompt ready for Nano Banana / Gemini 2.5 Flash
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {generatedPrompt ? (
+                  <div className="bg-secondary/50 rounded-lg p-4 md:p-6 max-h-[500px] overflow-y-auto">
+                    <pre className="whitespace-pre-wrap text-sm md:text-base font-mono leading-relaxed text-foreground">
+                      {generatedPrompt}
+                    </pre>
+                  </div>
+                ) : (
+                  <div className="bg-secondary/30 rounded-lg p-8 md:p-12 text-center">
+                    <Wand2 className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                    <p className="text-muted-foreground">
+                      Enter your scene details and click "Generate Prompt" to create a structured prompt.
+                    </p>
                   </div>
                 )}
-              </CardTitle>
-              <CardDescription>
-                Your structured prompt ready for Nano Banana / Gemini 2.5 Flash
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {generatedPrompt ? (
-                <div className="bg-secondary/50 rounded-lg p-4 md:p-6 max-h-[500px] overflow-y-auto">
-                  <pre className="whitespace-pre-wrap text-sm md:text-base font-mono leading-relaxed text-foreground">
-                    {generatedPrompt}
-                  </pre>
-                </div>
-              ) : (
-                <div className="bg-secondary/30 rounded-lg p-8 md:p-12 text-center">
-                  <Wand2 className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                  <p className="text-muted-foreground">
-                    Enter your scene details and click "Generate Prompt" to create a structured prompt.
-                  </p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+
+            {/* Trending Prompts */}
+            <TrendingPrompts prompts={[]} />
+          </div>
         </div>
 
         {/* Features Section */}
