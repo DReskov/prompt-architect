@@ -4,6 +4,7 @@ import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 import { invokeLLM } from "./_core/llm";
+import { notifyOwner } from "./_core/notification";
 import { createPrompt, getUserPrompts, deletePrompt, toggleFavorite } from "./db";
 
 const PROMPT_SYSTEM_INSTRUCTIONS = `You are an expert prompt engineer specializing in creating detailed, structured prompts for AI image generation models like Gemini 2.5 Flash (Nano Banana).
@@ -120,6 +121,39 @@ Generate a complete, detailed prompt following the 6-section structure.`;
       .mutation(async ({ ctx, input }) => {
         const prompt = await toggleFavorite(input.id, ctx.user.id);
         return prompt;
+      }),
+  }),
+
+  notifications: router({
+    sendFeedback: publicProcedure
+      .input(z.object({
+        email: z.string().email("Invalid email").optional(),
+        message: z.string().min(1, "Message is required").max(1000),
+        type: z.enum(["bug", "feature", "feedback"]).default("feedback"),
+      }))
+      .mutation(async ({ input }) => {
+        const title = `[${input.type.toUpperCase()}] Prompt Architect Feedback`;
+        const content = `Email: ${input.email || "Anonymous"}\n\nMessage:\n${input.message}`;
+        
+        await notifyOwner({ title, content });
+        
+        return { success: true, message: "Thank you for your feedback!" };
+      }),
+
+    notifyPromptGenerated: protectedProcedure
+      .input(z.object({
+        promptTitle: z.string(),
+        success: z.boolean(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const title = input.success 
+          ? "✨ Prompt Generated Successfully" 
+          : "⚠️ Prompt Generation Failed";
+        const content = `User: ${ctx.user.name || ctx.user.email}\nPrompt: ${input.promptTitle}\nStatus: ${input.success ? "Success" : "Failed"}`;
+        
+        await notifyOwner({ title, content });
+        
+        return { success: true };
       }),
   }),
 });

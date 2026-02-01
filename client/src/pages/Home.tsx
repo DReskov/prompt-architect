@@ -161,12 +161,19 @@ export default function Home() {
         {/* Hero Section */}
         <div className="text-center mb-8 md:mb-12">
           <h1 className="text-3xl md:text-5xl font-bold mb-4">
-            Create <span className="gradient-text">Perfect Prompts</span>
+            Create <span className="gradient-text">Perfect Prompts</span> for AI Image Generation
           </h1>
           <p className="text-muted-foreground text-lg md:text-xl max-w-2xl mx-auto">
-            Transform simple ideas into detailed, structured prompts for AI image generation.
-            Optimized for Gemini 2.5 Flash (Nano Banana).
+            Transform simple ideas into detailed, structured prompts for AI image generation. 
+            Optimized for Gemini 2.5 Flash (Nano Banana) and other AI image models.
           </p>
+        </div>
+
+        {/* SEO Keywords Section - Hidden but indexed */}
+        <div className="sr-only">
+          <h2>AI Prompt Generator for Image Creation</h2>
+          <p>Prompt Architect is your ultimate tool for generating professional AI image prompts. Whether you are using Nano Banana, Gemini 2.5 Flash, or other AI image models, our structured prompt generator helps you create detailed, keyword-rich prompts that produce stunning results.</p>
+          <p>Our prompt engineering tool uses a proven 6-section structure to ensure consistency and quality in every generated prompt. Perfect for content creators, influencers, and AI enthusiasts.</p>
         </div>
 
         <div className="grid gap-6 lg:grid-cols-2">
@@ -339,33 +346,36 @@ export default function Home() {
         </div>
 
         {/* Features Section */}
-        <div className="mt-12 md:mt-16 grid gap-6 md:grid-cols-3">
-          <div className="text-center p-6">
-            <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center mx-auto mb-4">
-              <Wand2 className="h-6 w-6 text-primary" />
+        <div className="mt-12 md:mt-16">
+          <h2 className="text-2xl md:text-3xl font-bold text-center mb-8">Why Choose Prompt Architect?</h2>
+          <div className="grid gap-6 md:grid-cols-3">
+            <div className="text-center p-6">
+              <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center mx-auto mb-4">
+                <Wand2 className="h-6 w-6 text-primary" />
+              </div>
+              <h3 className="font-semibold mb-2">6-Section Structure</h3>
+              <p className="text-sm text-muted-foreground">
+                Every prompt follows a proven structure for maximum quality and consistency.
+              </p>
             </div>
-            <h3 className="font-semibold mb-2">6-Section Structure</h3>
-            <p className="text-sm text-muted-foreground">
-              Every prompt follows a proven structure for maximum quality and consistency.
-            </p>
-          </div>
-          <div className="text-center p-6">
-            <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center mx-auto mb-4">
-              <Sparkles className="h-6 w-6 text-primary" />
+            <div className="text-center p-6">
+              <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center mx-auto mb-4">
+                <Sparkles className="h-6 w-6 text-primary" />
+              </div>
+              <h3 className="font-semibold mb-2">Identity Preservation</h3>
+              <p className="text-sm text-muted-foreground">
+                Built-in clauses ensure your AI character's face remains consistent across scenes.
+              </p>
             </div>
-            <h3 className="font-semibold mb-2">Identity Preservation</h3>
-            <p className="text-sm text-muted-foreground">
-              Built-in clauses ensure your AI character's face remains consistent across scenes.
-            </p>
-          </div>
-          <div className="text-center p-6">
-            <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center mx-auto mb-4">
-              <Copy className="h-6 w-6 text-primary" />
+            <div className="text-center p-6">
+              <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center mx-auto mb-4">
+                <Copy className="h-6 w-6 text-primary" />
+              </div>
+              <h3 className="font-semibold mb-2">One-Click Copy</h3>
+              <p className="text-sm text-muted-foreground">
+                Instantly copy your generated prompt and paste it directly into Gemini.
+              </p>
             </div>
-            <h3 className="font-semibold mb-2">One-Click Copy</h3>
-            <p className="text-sm text-muted-foreground">
-              Instantly copy your generated prompt and paste it directly into Gemini.
-            </p>
           </div>
         </div>
       </main>
@@ -373,7 +383,8 @@ export default function Home() {
       {/* Footer */}
       <footer className="border-t border-border mt-12">
         <div className="container py-6 text-center text-sm text-muted-foreground">
-          <p>Prompt Architect — Create perfect prompts for AI image generation</p>
+          <p>Prompt Architect — Create perfect prompts for AI image generation. Optimized for Nano Banana and Gemini 2.5 Flash models.</p>
+          <p className="mt-2">Professional prompt engineering tool for AI image creators, influencers, and content creators.</p>
         </div>
       </footer>
     </div>
