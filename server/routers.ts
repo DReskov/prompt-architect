@@ -6,6 +6,22 @@ import { z } from "zod";
 import { invokeLLM } from "./_core/llm";
 import { notifyOwner } from "./_core/notification";
 import { createPrompt, getUserPrompts, deletePrompt, toggleFavorite, getPoses, getTemplates, getTemplatesByCategory, getTrendingPrompts, recordPromptView, recordPromptShare } from "./db";
+import { generateImage } from "./_core/imageGeneration";
+import { runAllSeeds } from "./seed";
+
+const REFINEMENT_SYSTEM_INSTRUCTIONS = `You are an expert prompt engineer. Your task is to IMPROVE an existing AI image generation prompt.
+
+RULES:
+1. Keep the same 6-section structure
+2. Make descriptions MORE specific and detailed
+3. Add professional photography terminology
+4. Enhance lighting and atmosphere descriptions
+5. Add realistic texture and material details
+6. Improve technical specifications
+7. Keep the core concept but make it MORE vivid and precise
+8. Output ONLY the improved prompt, no explanations
+
+Your goal is to transform a good prompt into an EXCEPTIONAL one.`;
 
 const PROMPT_SYSTEM_INSTRUCTIONS = `You are an expert prompt engineer specializing in creating detailed, structured prompts for AI image generation models like Gemini 2.5 Flash (Nano Banana).
 
@@ -138,6 +154,64 @@ Generate a complete, detailed prompt following the 6-section structure.`;
 
     trending: publicProcedure.query(async () => {
       return getTrendingPrompts(10);
+    }),
+
+    // Make it Better - AI Refinement
+    refine: publicProcedure
+      .input(z.object({
+        prompt: z.string().min(1, "Prompt is required"),
+      }))
+      .mutation(async ({ input }) => {
+        const response = await invokeLLM({
+          messages: [
+            { role: "system", content: REFINEMENT_SYSTEM_INSTRUCTIONS },
+            { role: "user", content: `Improve this prompt:\n\n${input.prompt}` },
+          ],
+        });
+
+        const refinedPrompt = response.choices[0]?.message?.content || "";
+        
+        return {
+          success: true,
+          originalPrompt: input.prompt,
+          refinedPrompt,
+        };
+      }),
+
+    // Generate Image with Gemini
+    generateImage: publicProcedure
+      .input(z.object({
+        prompt: z.string().min(1, "Prompt is required"),
+      }))
+      .mutation(async ({ input }) => {
+        try {
+          const result = await generateImage({
+            prompt: input.prompt,
+          });
+          
+          return {
+            success: true,
+            imageUrl: result.url,
+          };
+        } catch (error) {
+          console.error("Image generation failed:", error);
+          return {
+            success: false,
+            error: "Failed to generate image. Please try again.",
+          };
+        }
+      }),
+  }),
+
+  // Admin seed procedure
+  admin: router({
+    seed: protectedProcedure.mutation(async ({ ctx }) => {
+      // Only allow admin to seed
+      if (ctx.user.role !== 'admin') {
+        throw new Error('Only admins can seed the database');
+      }
+      await runAllSeeds();
+      return { success: true, message: 'Database seeded successfully' };
     }),
   }),
 

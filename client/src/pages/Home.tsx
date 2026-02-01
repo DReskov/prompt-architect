@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { Wand2, Copy, Check, Save, BookOpen, Sparkles, Menu, X, Library, Share2 } from "lucide-react";
+import { Wand2, Copy, Check, Save, BookOpen, Sparkles, Menu, X, Library, Share2, Zap, Image, Loader2, Download } from "lucide-react";
 import { Link } from "wouter";
 import { getLoginUrl } from "@/const";
 import PoseSelector from "@/components/PoseSelector";
@@ -30,6 +30,9 @@ export default function Home() {
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("manual");
+  const [isRefining, setIsRefining] = useState(false);
+  const [isGeneratingImage, setIsGeneratingImage] = useState(false);
+  const [generatedImageUrl, setGeneratedImageUrl] = useState<string | null>(null);
 
   const generateMutation = trpc.prompts.generate.useMutation({
     onSuccess: (data) => {
@@ -60,6 +63,35 @@ export default function Home() {
     },
     onError: (error) => {
       toast.error("Failed to share prompt: " + error.message);
+    },
+  });
+
+  const refineMutation = trpc.prompts.refine.useMutation({
+    onSuccess: (data) => {
+      const refined = typeof data.refinedPrompt === 'string' ? data.refinedPrompt : '';
+      setGeneratedPrompt(refined);
+      setIsRefining(false);
+      toast.success("Prompt refined! It's now even better.");
+    },
+    onError: (error) => {
+      setIsRefining(false);
+      toast.error("Failed to refine prompt: " + error.message);
+    },
+  });
+
+  const generateImageMutation = trpc.prompts.generateImage.useMutation({
+    onSuccess: (data) => {
+      if (data.success && data.imageUrl) {
+        setGeneratedImageUrl(data.imageUrl);
+        toast.success("Image generated successfully!");
+      } else {
+        toast.error(data.error || "Failed to generate image");
+      }
+      setIsGeneratingImage(false);
+    },
+    onError: (error) => {
+      setIsGeneratingImage(false);
+      toast.error("Failed to generate image: " + error.message);
     },
   });
 
@@ -107,6 +139,27 @@ export default function Home() {
     if (generatedPrompt) {
       shareMutation.mutate({ promptId: 0 });
     }
+  };
+
+  const handleRefine = () => {
+    if (!generatedPrompt) return;
+    setIsRefining(true);
+    refineMutation.mutate({ prompt: generatedPrompt });
+  };
+
+  const handleGenerateImage = () => {
+    if (!generatedPrompt) return;
+    setIsGeneratingImage(true);
+    setGeneratedImageUrl(null);
+    generateImageMutation.mutate({ prompt: generatedPrompt });
+  };
+
+  const handleDownloadImage = () => {
+    if (!generatedImageUrl) return;
+    const link = document.createElement('a');
+    link.href = generatedImageUrl;
+    link.download = 'generated-image.png';
+    link.click();
   };
 
   const handleImageAnalyzed = (analysis: any) => {
@@ -393,13 +446,54 @@ export default function Home() {
                   Your structured prompt ready for Nano Banana / Gemini 2.5 Flash
                 </CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="space-y-4">
                 {generatedPrompt ? (
-                  <div className="bg-secondary/50 rounded-lg p-4 md:p-6 max-h-[500px] overflow-y-auto">
-                    <pre className="whitespace-pre-wrap text-sm md:text-base font-mono leading-relaxed text-foreground">
-                      {generatedPrompt}
-                    </pre>
-                  </div>
+                  <>
+                    <div className="bg-secondary/50 rounded-lg p-4 md:p-6 max-h-[400px] overflow-y-auto">
+                      <pre className="whitespace-pre-wrap text-sm md:text-base font-mono leading-relaxed text-foreground">
+                        {generatedPrompt}
+                      </pre>
+                    </div>
+                    
+                    {/* Action Buttons */}
+                    <div className="flex flex-col sm:flex-row gap-3">
+                      <Button
+                        onClick={handleRefine}
+                        disabled={isRefining}
+                        variant="outline"
+                        className="flex-1 h-12"
+                      >
+                        {isRefining ? (
+                          <>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            Refining...
+                          </>
+                        ) : (
+                          <>
+                            <Zap className="mr-2 h-4 w-4" />
+                            Make it Better
+                          </>
+                        )}
+                      </Button>
+                      <Button
+                        onClick={handleGenerateImage}
+                        disabled={isGeneratingImage}
+                        className="flex-1 h-12 glow-primary"
+                      >
+                        {isGeneratingImage ? (
+                          <>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            Generating Image...
+                          </>
+                        ) : (
+                          <>
+                            <Image className="mr-2 h-4 w-4" />
+                            Generate Image
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  </>
                 ) : (
                   <div className="bg-secondary/30 rounded-lg p-8 md:p-12 text-center">
                     <Wand2 className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
@@ -410,6 +504,41 @@ export default function Home() {
                 )}
               </CardContent>
             </Card>
+
+            {/* Generated Image Display */}
+            {generatedImageUrl && (
+              <Card className="bg-card border-border">
+                <CardHeader>
+                  <CardTitle className="flex items-center justify-between">
+                    <span className="flex items-center gap-2">
+                      <Image className="h-5 w-5 text-primary" />
+                      Generated Image
+                    </span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleDownloadImage}
+                      className="h-9"
+                    >
+                      <Download className="h-4 w-4 mr-2" />
+                      Download
+                    </Button>
+                  </CardTitle>
+                  <CardDescription>
+                    Image generated from your prompt using AI
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="rounded-lg overflow-hidden border border-border">
+                    <img
+                      src={generatedImageUrl}
+                      alt="Generated from prompt"
+                      className="w-full h-auto"
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+            )}
 
             {/* Trending Prompts */}
             <TrendingPrompts prompts={[]} />

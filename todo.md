@@ -63,3 +63,24 @@
 - [x] Collaboration/Team Mode
 - [x] Prompt Quality Score analysis
 - [x] Gemini API Integration for image preview
+
+
+## v1.4 - Godzilla Edition
+### Seed Data
+- [x] Create seed script for default Poses (Standing, Sitting, Lying, Walking, Running, Leaning, Crouching, Dancing)
+- [x] Create seed script for default Templates (Fashion, Travel, Business, Lifestyle)
+- [x] Run seed scripts on application startup or via admin
+
+### Make it Better (AI Refinement)
+- [x] Add "Make it Better" button to generated prompt section
+- [x] Create LLM prompt for improving existing prompts
+- [x] Implement refinement tRPC procedure
+- [x] Show loading state during refinement
+- [x] Save refined version to prompt history
+
+### Direct Gemini Integration
+- [x] Add "Generate Image" button after prompt generation
+- [x] Create image generation tRPC procedure using Gemini API
+- [x] Display generated image in UI
+- [x] Add download button for generated image
+- [x] Handle loading and error states
