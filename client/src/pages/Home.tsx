@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
@@ -8,31 +8,77 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { toast } from "sonner";
-import { Wand2, Copy, Check, Save, BookOpen, Sparkles, Menu, X, Library, Share2, Zap, Image, Loader2, Download } from "lucide-react";
+import { 
+  Wand2, Copy, Check, Save, BookOpen, Sparkles, Menu, X, Library, Share2, 
+  Zap, Image, Loader2, Download, ChevronDown, Dna, Camera, Smile, Palette,
+  Ban, Shuffle, Film, Settings2
+} from "lucide-react";
 import { Link } from "wouter";
 import { getLoginUrl } from "@/const";
+
+// Components
 import PoseSelector from "@/components/PoseSelector";
 import TemplateSelector from "@/components/TemplateSelector";
 import ImageUploadAnalyzer from "@/components/ImageUploadAnalyzer";
 import TrendingPrompts from "@/components/TrendingPrompts";
+import { CharacterDNAEditor } from "@/components/CharacterDNAEditor";
+import { QuickSceneBuilder } from "@/components/QuickSceneBuilder";
+import { StylePresetSelector } from "@/components/StylePresetSelector";
+import { CameraAngleSelector } from "@/components/CameraAngleSelector";
+import { ExpressionSelector } from "@/components/ExpressionSelector";
+import { NegativePromptGenerator } from "@/components/NegativePromptGenerator";
+import { PromptVariations } from "@/components/PromptVariations";
+import { StoryMode } from "@/components/StoryMode";
+import { Tutorial, TutorialButton } from "@/components/Tutorial";
 
 export default function Home() {
   const { user, isAuthenticated } = useAuth();
+  
+  // Basic form state
   const [sceneDescription, setSceneDescription] = useState("");
   const [outfit, setOutfit] = useState("");
   const [lighting, setLighting] = useState("");
   const [accessories, setAccessories] = useState("");
   const [pose, setPose] = useState<string | null>(null);
+  
+  // Advanced options state
+  const [selectedStylePreset, setSelectedStylePreset] = useState<string | undefined>();
+  const [selectedCameraAngle, setSelectedCameraAngle] = useState<string | undefined>();
+  const [selectedExpression, setSelectedExpression] = useState<string | undefined>();
+  const [negativePrompt, setNegativePrompt] = useState("");
+  const [stylePresetData, setStylePresetData] = useState<any>(null);
+  const [cameraAngleData, setCameraAngleData] = useState<any>(null);
+  const [expressionData, setExpressionData] = useState<any>(null);
+  
+  // UI state
   const [generatedPrompt, setGeneratedPrompt] = useState("");
   const [copied, setCopied] = useState(false);
   const [saveTitle, setSaveTitle] = useState("");
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("manual");
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [showTutorial, setShowTutorial] = useState(false);
+  
+  // Image generation state
   const [isRefining, setIsRefining] = useState(false);
   const [isGeneratingImage, setIsGeneratingImage] = useState(false);
   const [generatedImageUrl, setGeneratedImageUrl] = useState<string | null>(null);
+
+  // Check if first visit for tutorial
+  useEffect(() => {
+    const hasSeenTutorial = localStorage.getItem("prompt-architect-tutorial-seen");
+    if (!hasSeenTutorial) {
+      setShowTutorial(true);
+    }
+  }, []);
+
+  const handleTutorialComplete = () => {
+    localStorage.setItem("prompt-architect-tutorial-seen", "true");
+    setShowTutorial(false);
+  };
 
   const generateMutation = trpc.prompts.generate.useMutation({
     onSuccess: (data) => {
@@ -100,8 +146,21 @@ export default function Home() {
       toast.error("Please enter a scene description");
       return;
     }
+    
+    // Build enhanced scene description with advanced options
+    let enhancedScene = sceneDescription;
+    if (stylePresetData) {
+      enhancedScene += `. Style: ${stylePresetData.name} - ${stylePresetData.lightingStyle}`;
+    }
+    if (cameraAngleData) {
+      enhancedScene += `. Camera: ${cameraAngleData.promptSnippet}`;
+    }
+    if (expressionData) {
+      enhancedScene += `. Expression: ${expressionData.promptSnippet}`;
+    }
+    
     generateMutation.mutate({
-      sceneDescription,
+      sceneDescription: enhancedScene,
       outfit: outfit || undefined,
       lighting: lighting || undefined,
       accessories: accessories || undefined,
@@ -176,8 +235,48 @@ export default function Home() {
     toast.info(`Template "${category}" loaded. Customize the details below.`);
   };
 
+  const handleQuickSceneBuild = (scene: any) => {
+    let description = "";
+    if (scene.location) description += scene.location;
+    if (scene.timeOfDay) description += `. ${scene.timeOfDay}`;
+    if (scene.atmosphere) description += `. ${scene.atmosphere}`;
+    if (scene.colorScheme) description += `. ${scene.colorScheme}`;
+    setSceneDescription(description);
+    setLighting(scene.timeOfDay || "");
+    toast.success("Scene built! Customize further if needed.");
+  };
+
+  const handleStylePresetSelect = (preset: any) => {
+    setSelectedStylePreset(preset.name);
+    setStylePresetData(preset);
+    toast.info(`Style "${preset.name}" selected`);
+  };
+
+  const handleCameraAngleSelect = (angle: any) => {
+    setSelectedCameraAngle(angle.name);
+    setCameraAngleData(angle);
+  };
+
+  const handleExpressionSelect = (expression: any) => {
+    setSelectedExpression(expression.name);
+    setExpressionData(expression);
+  };
+
+  const handleVariationSelect = (variation: string) => {
+    setGeneratedPrompt(variation);
+    toast.success("Variation selected!");
+  };
+
   return (
     <div className="min-h-screen bg-background">
+      {/* Tutorial Modal */}
+      {showTutorial && (
+        <Tutorial 
+          onComplete={handleTutorialComplete} 
+          onDismiss={handleTutorialComplete} 
+        />
+      )}
+
       {/* Header */}
       <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="container flex h-16 items-center justify-between">
@@ -187,7 +286,8 @@ export default function Home() {
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-6">
+          <nav className="hidden md:flex items-center gap-4">
+            <TutorialButton onClick={() => setShowTutorial(true)} />
             <Link href="/examples" className="text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2">
               <BookOpen className="h-4 w-4" />
               Examples
@@ -218,6 +318,13 @@ export default function Home() {
         {/* Mobile Navigation */}
         {mobileMenuOpen && (
           <nav className="md:hidden border-t border-border bg-background p-4 space-y-4">
+            <button
+              onClick={() => { setShowTutorial(true); setMobileMenuOpen(false); }}
+              className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors py-2 w-full"
+            >
+              <BookOpen className="h-5 w-5" />
+              Tutorial
+            </button>
             <Link
               href="/examples"
               className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors py-2"
@@ -252,328 +359,403 @@ export default function Home() {
         {/* Hero Section */}
         <div className="text-center mb-8 md:mb-12">
           <h1 className="text-3xl md:text-5xl font-bold mb-4">
-            Create <span className="gradient-text">Perfect Prompts</span> for AI Image Generation
+            <span className="gradient-text">Prompt Godzilla</span> Ultimate Edition
           </h1>
           <p className="text-muted-foreground text-lg md:text-xl max-w-2xl mx-auto">
-            Transform simple ideas into detailed, structured prompts for AI image generation. 
-            Optimized for Gemini 2.5 Flash (Nano Banana) and other AI image models.
+            The most powerful prompt generator for AI image creation. 
+            Character DNA, Story Mode, Style Presets, and more.
           </p>
         </div>
 
-        {/* SEO Keywords Section - Hidden but indexed */}
-        <div className="sr-only">
-          <h2>AI Prompt Generator for Image Creation</h2>
-          <p>Prompt Architect is your ultimate tool for generating professional AI image prompts. Whether you are using Nano Banana, Gemini 2.5 Flash, or other AI image models, our structured prompt generator helps you create detailed, keyword-rich prompts that produce stunning results.</p>
-          <p>Our prompt engineering tool uses a proven 6-section structure to ensure consistency and quality in every generated prompt. Perfect for content creators, influencers, and AI enthusiasts.</p>
-        </div>
+        {/* Main Tabs */}
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+          <TabsList className="grid grid-cols-4 md:grid-cols-5 w-full max-w-2xl mx-auto">
+            <TabsTrigger value="manual" className="gap-2">
+              <Wand2 className="h-4 w-4" />
+              <span className="hidden sm:inline">Create</span>
+            </TabsTrigger>
+            <TabsTrigger value="quick" className="gap-2">
+              <Zap className="h-4 w-4" />
+              <span className="hidden sm:inline">Quick</span>
+            </TabsTrigger>
+            <TabsTrigger value="upload" className="gap-2">
+              <Image className="h-4 w-4" />
+              <span className="hidden sm:inline">Upload</span>
+            </TabsTrigger>
+            <TabsTrigger value="story" className="gap-2">
+              <Film className="h-4 w-4" />
+              <span className="hidden sm:inline">Story</span>
+            </TabsTrigger>
+            <TabsTrigger value="dna" className="gap-2 hidden md:flex">
+              <Dna className="h-4 w-4" />
+              <span className="hidden sm:inline">DNA</span>
+            </TabsTrigger>
+          </TabsList>
 
-        <div className="grid gap-6 lg:grid-cols-2">
-          {/* Input Form with Tabs */}
-          <Card className="bg-card border-border">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Wand2 className="h-5 w-5 text-primary" />
-                Scene Details
-              </CardTitle>
-              <CardDescription>
-                Enter your scene details in Croatian or English. The output will always be in English.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                <TabsList className="grid w-full grid-cols-3 mb-4">
-                  <TabsTrigger value="manual" className="text-xs md:text-sm">Manual</TabsTrigger>
-                  <TabsTrigger value="template" className="text-xs md:text-sm">Template</TabsTrigger>
-                  <TabsTrigger value="upload" className="text-xs md:text-sm">Upload</TabsTrigger>
-                </TabsList>
+          <div className="grid gap-6 lg:grid-cols-2">
+            {/* Left Column - Input */}
+            <div className="space-y-6">
+              {/* Manual Creation Tab */}
+              <TabsContent value="manual" className="mt-0 space-y-6">
+                <Card className="bg-card border-border">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Wand2 className="h-5 w-5 text-primary" />
+                      Create Your Prompt
+                    </CardTitle>
+                    <CardDescription>
+                      Fill in the details to generate a perfect prompt
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    {/* Template Selector */}
+                    <TemplateSelector onTemplateSelect={handleTemplateSelect} />
 
-                <TabsContent value="manual" className="space-y-5">
-                  <div className="space-y-2">
-                    <Label htmlFor="scene" className="text-base font-medium">
-                      Scene Description <span className="text-destructive">*</span>
-                    </Label>
-                    <Textarea
-                      id="scene"
-                      placeholder="e.g., Woman walking down a busy Manhattan street, confident pose..."
-                      value={sceneDescription}
-                      onChange={(e) => setSceneDescription(e.target.value)}
-                      className="min-h-[120px] text-base bg-input border-border resize-none"
-                    />
-                  </div>
+                    {/* Scene Description */}
+                    <div className="space-y-2">
+                      <Label htmlFor="scene">Scene Description *</Label>
+                      <Textarea
+                        id="scene"
+                        placeholder="Describe the scene... e.g., Woman walking on a busy Manhattan street"
+                        value={sceneDescription}
+                        onChange={(e) => setSceneDescription(e.target.value)}
+                        className="min-h-[100px] bg-background/50"
+                      />
+                    </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="outfit" className="text-base font-medium">
-                      Outfit / Clothing
-                    </Label>
-                    <Textarea
-                      id="outfit"
-                      placeholder="e.g., Elegant pink business suit, white silk blouse..."
-                      value={outfit}
-                      onChange={(e) => setOutfit(e.target.value)}
-                      className="min-h-[80px] text-base bg-input border-border resize-none"
-                    />
-                  </div>
+                    {/* Outfit */}
+                    <div className="space-y-2">
+                      <Label htmlFor="outfit">Outfit / Clothing</Label>
+                      <Input
+                        id="outfit"
+                        placeholder="e.g., Elegant pink business suit with white silk blouse"
+                        value={outfit}
+                        onChange={(e) => setOutfit(e.target.value)}
+                        className="bg-background/50"
+                      />
+                    </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="lighting" className="text-base font-medium">
-                      Lighting / Time of Day
-                    </Label>
-                    <Input
-                      id="lighting"
-                      placeholder="e.g., Golden hour, bright sunny day, neon night lights..."
-                      value={lighting}
-                      onChange={(e) => setLighting(e.target.value)}
-                      className="text-base bg-input border-border h-12"
-                    />
-                  </div>
+                    {/* Lighting */}
+                    <div className="space-y-2">
+                      <Label htmlFor="lighting">Lighting / Time of Day</Label>
+                      <Input
+                        id="lighting"
+                        placeholder="e.g., Golden hour, warm sunlight"
+                        value={lighting}
+                        onChange={(e) => setLighting(e.target.value)}
+                        className="bg-background/50"
+                      />
+                    </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="accessories" className="text-base font-medium">
-                      Accessories (Optional)
-                    </Label>
-                    <Input
-                      id="accessories"
-                      placeholder="e.g., Designer handbag, gold watch, sunglasses..."
-                      value={accessories}
-                      onChange={(e) => setAccessories(e.target.value)}
-                      className="text-base bg-input border-border h-12"
-                    />
-                  </div>
+                    {/* Accessories */}
+                    <div className="space-y-2">
+                      <Label htmlFor="accessories">Accessories (Optional)</Label>
+                      <Input
+                        id="accessories"
+                        placeholder="e.g., Diamond earrings, designer handbag"
+                        value={accessories}
+                        onChange={(e) => setAccessories(e.target.value)}
+                        className="bg-background/50"
+                      />
+                    </div>
 
-                  <PoseSelector selectedPose={pose} onPoseSelect={setPose} />
+                    {/* Pose Selector */}
+                    <PoseSelector selectedPose={pose} onPoseSelect={(p) => setPose(p)} />
 
-                  <Button
-                    onClick={handleGenerate}
-                    disabled={generateMutation.isPending || !sceneDescription.trim()}
-                    className="w-full h-14 text-lg font-semibold glow-primary"
-                    size="lg"
-                  >
-                    {generateMutation.isPending ? (
-                      <>
-                        <Wand2 className="mr-2 h-5 w-5 animate-spin" />
-                        Generating...
-                      </>
-                    ) : (
-                      <>
-                        <Wand2 className="mr-2 h-5 w-5" />
-                        Generate Prompt
-                      </>
-                    )}
-                  </Button>
-                </TabsContent>
+                    {/* Advanced Options Collapsible */}
+                    <Collapsible open={showAdvanced} onOpenChange={setShowAdvanced}>
+                      <CollapsibleTrigger asChild>
+                        <Button variant="outline" className="w-full justify-between">
+                          <span className="flex items-center gap-2">
+                            <Settings2 className="h-4 w-4" />
+                            Advanced Options
+                          </span>
+                          <ChevronDown className={`h-4 w-4 transition-transform ${showAdvanced ? 'rotate-180' : ''}`} />
+                        </Button>
+                      </CollapsibleTrigger>
+                      <CollapsibleContent className="space-y-4 pt-4">
+                        {/* Style Preset */}
+                        <StylePresetSelector 
+                          onSelect={handleStylePresetSelect}
+                          selectedPreset={selectedStylePreset}
+                        />
+                        
+                        {/* Camera Angle */}
+                        <CameraAngleSelector
+                          onSelect={handleCameraAngleSelect}
+                          selectedAngle={selectedCameraAngle}
+                        />
+                        
+                        {/* Expression */}
+                        <ExpressionSelector
+                          onSelect={handleExpressionSelect}
+                          selectedExpression={selectedExpression}
+                        />
+                        
+                        {/* Negative Prompt */}
+                        <NegativePromptGenerator
+                          sceneDescription={sceneDescription}
+                          onGenerate={setNegativePrompt}
+                        />
+                      </CollapsibleContent>
+                    </Collapsible>
 
-                <TabsContent value="template">
-                  <TemplateSelector onTemplateSelect={handleTemplateSelect} />
-                </TabsContent>
-
-                <TabsContent value="upload">
-                  <ImageUploadAnalyzer onImageAnalyzed={handleImageAnalyzed} />
-                </TabsContent>
-              </Tabs>
-            </CardContent>
-          </Card>
-
-          {/* Output Display */}
-          <div className="space-y-6">
-            <Card className="bg-card border-border">
-              <CardHeader>
-                <CardTitle className="flex items-center justify-between">
-                  <span className="flex items-center gap-2">
-                    <Sparkles className="h-5 w-5 text-primary" />
-                    Generated Prompt
-                  </span>
-                  {generatedPrompt && (
-                    <div className="flex gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={handleCopy}
-                        className="h-9"
-                      >
-                        {copied ? (
-                          <Check className="h-4 w-4 text-green-500" />
-                        ) : (
-                          <Copy className="h-4 w-4" />
-                        )}
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={handleShare}
-                        className="h-9"
-                      >
-                        <Share2 className="h-4 w-4" />
-                      </Button>
-                      {isAuthenticated && (
-                        <Dialog open={saveDialogOpen} onOpenChange={setSaveDialogOpen}>
-                          <DialogTrigger asChild>
-                            <Button variant="outline" size="sm" className="h-9">
-                              <Save className="h-4 w-4" />
-                            </Button>
-                          </DialogTrigger>
-                          <DialogContent className="bg-card border-border">
-                            <DialogHeader>
-                              <DialogTitle>Save to Library</DialogTitle>
-                              <DialogDescription>
-                                Give your prompt a memorable title to find it later.
-                              </DialogDescription>
-                            </DialogHeader>
-                            <div className="py-4">
-                              <Label htmlFor="save-title">Title</Label>
-                              <Input
-                                id="save-title"
-                                value={saveTitle}
-                                onChange={(e) => setSaveTitle(e.target.value)}
-                                placeholder="e.g., Manhattan Business Woman"
-                                className="mt-2 bg-input border-border"
-                              />
-                            </div>
-                            <DialogFooter>
-                              <Button
-                                onClick={handleSave}
-                                disabled={saveMutation.isPending}
-                              >
-                                {saveMutation.isPending ? "Saving..." : "Save Prompt"}
-                              </Button>
-                            </DialogFooter>
-                          </DialogContent>
-                        </Dialog>
+                    {/* Generate Button */}
+                    <Button
+                      onClick={handleGenerate}
+                      disabled={generateMutation.isPending}
+                      className="w-full h-12 text-lg bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
+                    >
+                      {generateMutation.isPending ? (
+                        <>
+                          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                          Generating...
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="mr-2 h-5 w-5" />
+                          Generate Prompt
+                        </>
                       )}
-                    </div>
-                  )}
-                </CardTitle>
-                <CardDescription>
-                  Your structured prompt ready for Nano Banana / Gemini 2.5 Flash
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {generatedPrompt ? (
-                  <>
-                    <div className="bg-secondary/50 rounded-lg p-4 md:p-6 max-h-[400px] overflow-y-auto">
-                      <pre className="whitespace-pre-wrap text-sm md:text-base font-mono leading-relaxed text-foreground">
-                        {generatedPrompt}
-                      </pre>
-                    </div>
-                    
-                    {/* Action Buttons */}
-                    <div className="flex flex-col sm:flex-row gap-3">
-                      <Button
-                        onClick={handleRefine}
-                        disabled={isRefining}
-                        variant="outline"
-                        className="flex-1 h-12"
-                      >
-                        {isRefining ? (
-                          <>
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            Refining...
-                          </>
-                        ) : (
-                          <>
-                            <Zap className="mr-2 h-4 w-4" />
-                            Make it Better
-                          </>
-                        )}
-                      </Button>
-                      <Button
-                        onClick={handleGenerateImage}
-                        disabled={isGeneratingImage}
-                        className="flex-1 h-12 glow-primary"
-                      >
-                        {isGeneratingImage ? (
-                          <>
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            Generating Image...
-                          </>
-                        ) : (
-                          <>
-                            <Image className="mr-2 h-4 w-4" />
-                            Generate Image
-                          </>
-                        )}
-                      </Button>
-                    </div>
-                  </>
-                ) : (
-                  <div className="bg-secondary/30 rounded-lg p-8 md:p-12 text-center">
-                    <Wand2 className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                    <p className="text-muted-foreground">
-                      Enter your scene details and click "Generate Prompt" to create a structured prompt.
-                    </p>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+                    </Button>
+                  </CardContent>
+                </Card>
+              </TabsContent>
 
-            {/* Generated Image Display */}
-            {generatedImageUrl && (
+              {/* Quick Scene Builder Tab */}
+              <TabsContent value="quick" className="mt-0">
+                <QuickSceneBuilder onBuild={handleQuickSceneBuild} />
+              </TabsContent>
+
+              {/* Image Upload Tab */}
+              <TabsContent value="upload" className="mt-0">
+                <ImageUploadAnalyzer onImageAnalyzed={handleImageAnalyzed} />
+              </TabsContent>
+
+              {/* Story Mode Tab */}
+              <TabsContent value="story" className="mt-0">
+                <StoryMode />
+              </TabsContent>
+
+              {/* Character DNA Tab */}
+              <TabsContent value="dna" className="mt-0">
+                <CharacterDNAEditor />
+              </TabsContent>
+            </div>
+
+            {/* Right Column - Output */}
+            <div className="space-y-6">
+              {/* Generated Prompt Display */}
               <Card className="bg-card border-border">
                 <CardHeader>
                   <CardTitle className="flex items-center justify-between">
                     <span className="flex items-center gap-2">
-                      <Image className="h-5 w-5 text-primary" />
-                      Generated Image
+                      <Sparkles className="h-5 w-5 text-primary" />
+                      Generated Prompt
                     </span>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={handleDownloadImage}
-                      className="h-9"
-                    >
-                      <Download className="h-4 w-4 mr-2" />
-                      Download
-                    </Button>
+                    {generatedPrompt && (
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={handleCopy}
+                          className="h-9"
+                        >
+                          {copied ? (
+                            <Check className="h-4 w-4 text-green-500" />
+                          ) : (
+                            <Copy className="h-4 w-4" />
+                          )}
+                        </Button>
+                        {isAuthenticated && (
+                          <Dialog open={saveDialogOpen} onOpenChange={setSaveDialogOpen}>
+                            <DialogTrigger asChild>
+                              <Button variant="outline" size="sm" className="h-9">
+                                <Save className="h-4 w-4" />
+                              </Button>
+                            </DialogTrigger>
+                            <DialogContent>
+                              <DialogHeader>
+                                <DialogTitle>Save Prompt</DialogTitle>
+                                <DialogDescription>
+                                  Give your prompt a title to save it to your library.
+                                </DialogDescription>
+                              </DialogHeader>
+                              <Input
+                                placeholder="Enter a title..."
+                                value={saveTitle}
+                                onChange={(e) => setSaveTitle(e.target.value)}
+                              />
+                              <DialogFooter>
+                                <Button onClick={handleSave} disabled={saveMutation.isPending}>
+                                  {saveMutation.isPending ? (
+                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                  ) : (
+                                    <Save className="mr-2 h-4 w-4" />
+                                  )}
+                                  Save
+                                </Button>
+                              </DialogFooter>
+                            </DialogContent>
+                          </Dialog>
+                        )}
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={handleShare}
+                          className="h-9"
+                        >
+                          <Share2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    )}
                   </CardTitle>
                   <CardDescription>
-                    Image generated from your prompt using AI
+                    Your AI-optimized prompt ready to use
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <div className="rounded-lg overflow-hidden border border-border">
-                    <img
-                      src={generatedImageUrl}
-                      alt="Generated from prompt"
-                      className="w-full h-auto"
-                    />
-                  </div>
+                  {generatedPrompt ? (
+                    <div className="space-y-4">
+                      <div className="p-4 rounded-lg bg-muted/50 border border-border text-sm whitespace-pre-wrap max-h-[400px] overflow-y-auto">
+                        {generatedPrompt}
+                      </div>
+                      
+                      {/* Negative Prompt Display */}
+                      {negativePrompt && (
+                        <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30">
+                          <Label className="text-xs text-red-400 mb-1 block">Negative Prompt:</Label>
+                          <p className="text-sm text-muted-foreground">{negativePrompt}</p>
+                        </div>
+                      )}
+
+                      {/* Action Buttons */}
+                      <div className="grid grid-cols-2 gap-3">
+                        <Button
+                          onClick={handleRefine}
+                          disabled={isRefining}
+                          variant="outline"
+                          className="h-11"
+                        >
+                          {isRefining ? (
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          ) : (
+                            <Zap className="mr-2 h-4 w-4" />
+                          )}
+                          Make it Better
+                        </Button>
+                        <Button
+                          onClick={handleGenerateImage}
+                          disabled={isGeneratingImage}
+                          className="h-11 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700"
+                        >
+                          {isGeneratingImage ? (
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          ) : (
+                            <Image className="mr-2 h-4 w-4" />
+                          )}
+                          Generate Image
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="text-center py-12 text-muted-foreground">
+                      <Wand2 className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                      <p>
+                        Enter your scene details and click "Generate Prompt" to create a structured prompt.
+                      </p>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
-            )}
 
-            {/* Trending Prompts */}
-            <TrendingPrompts prompts={[]} />
+              {/* Prompt Variations */}
+              {generatedPrompt && (
+                <PromptVariations 
+                  basePrompt={generatedPrompt} 
+                  onSelectVariation={handleVariationSelect}
+                />
+              )}
+
+              {/* Generated Image Display */}
+              {generatedImageUrl && (
+                <Card className="bg-card border-border">
+                  <CardHeader>
+                    <CardTitle className="flex items-center justify-between">
+                      <span className="flex items-center gap-2">
+                        <Image className="h-5 w-5 text-primary" />
+                        Generated Image
+                      </span>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={handleDownloadImage}
+                        className="h-9"
+                      >
+                        <Download className="h-4 w-4 mr-2" />
+                        Download
+                      </Button>
+                    </CardTitle>
+                    <CardDescription>
+                      Image generated from your prompt using AI
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="rounded-lg overflow-hidden border border-border">
+                      <img
+                        src={generatedImageUrl}
+                        alt="Generated from prompt"
+                        className="w-full h-auto"
+                      />
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Trending Prompts */}
+              <TrendingPrompts prompts={[]} />
+            </div>
           </div>
-        </div>
+        </Tabs>
 
         {/* Features Section */}
         <div className="mt-12 md:mt-16">
-          <h2 className="text-2xl md:text-3xl font-bold text-center mb-8">Why Choose Prompt Architect?</h2>
-          <div className="grid gap-6 md:grid-cols-3">
+          <h2 className="text-2xl md:text-3xl font-bold text-center mb-8">Ultimate Edition Features</h2>
+          <div className="grid gap-6 md:grid-cols-4">
             <div className="text-center p-6">
               <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center mx-auto mb-4">
-                <Wand2 className="h-6 w-6 text-primary" />
+                <Dna className="h-6 w-6 text-primary" />
               </div>
-              <h3 className="font-semibold mb-2">6-Section Structure</h3>
+              <h3 className="font-semibold mb-2">Character DNA</h3>
               <p className="text-sm text-muted-foreground">
-                Every prompt follows a proven structure for maximum quality and consistency.
+                Save your character's features for consistent identity across all images.
               </p>
             </div>
             <div className="text-center p-6">
               <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center mx-auto mb-4">
-                <Sparkles className="h-6 w-6 text-primary" />
+                <Film className="h-6 w-6 text-primary" />
               </div>
-              <h3 className="font-semibold mb-2">Identity Preservation</h3>
+              <h3 className="font-semibold mb-2">Story Mode</h3>
               <p className="text-sm text-muted-foreground">
-                Built-in clauses ensure your AI character's face remains consistent across scenes.
+                Create content series with consistent style and character.
               </p>
             </div>
             <div className="text-center p-6">
               <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center mx-auto mb-4">
-                <Copy className="h-6 w-6 text-primary" />
+                <Palette className="h-6 w-6 text-primary" />
               </div>
-              <h3 className="font-semibold mb-2">One-Click Copy</h3>
+              <h3 className="font-semibold mb-2">Style Presets</h3>
               <p className="text-sm text-muted-foreground">
-                Instantly copy your generated prompt and paste it directly into Gemini.
+                Apply professional photography styles with one click.
+              </p>
+            </div>
+            <div className="text-center p-6">
+              <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center mx-auto mb-4">
+                <Shuffle className="h-6 w-6 text-primary" />
+              </div>
+              <h3 className="font-semibold mb-2">Variations</h3>
+              <p className="text-sm text-muted-foreground">
+                Generate multiple variations of your prompt instantly.
               </p>
             </div>
           </div>
@@ -583,8 +765,8 @@ export default function Home() {
       {/* Footer */}
       <footer className="border-t border-border mt-12">
         <div className="container py-6 text-center text-sm text-muted-foreground">
-          <p>Prompt Architect — Create perfect prompts for AI image generation. Optimized for Nano Banana and Gemini 2.5 Flash models.</p>
-          <p className="mt-2">Professional prompt engineering tool for AI image creators, influencers, and content creators.</p>
+          <p>Prompt Architect Ultimate Edition — The most powerful AI prompt generator.</p>
+          <p className="mt-2">Character DNA • Story Mode • Style Presets • Batch Generation</p>
         </div>
       </footer>
     </div>

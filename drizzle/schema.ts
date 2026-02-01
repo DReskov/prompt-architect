@@ -231,3 +231,269 @@ export const promptQualityScores = mysqlTable("promptQualityScores", {
 
 export type PromptQualityScore = typeof promptQualityScores.$inferSelect;
 export type InsertPromptQualityScore = typeof promptQualityScores.$inferInsert;
+
+
+// ============================================
+// v2.0 - PROMPT GODZILLA ULTIMATE EDITION
+// ============================================
+
+/**
+ * Character DNA - Core identity features for consistent character generation
+ */
+export const characterDNA = mysqlTable("characterDNA", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  name: varchar("name", { length: 255 }).notNull(),
+  // Physical features
+  faceShape: varchar("faceShape", { length: 100 }),
+  skinTone: varchar("skinTone", { length: 100 }),
+  eyeColor: varchar("eyeColor", { length: 50 }),
+  eyeShape: varchar("eyeShape", { length: 100 }),
+  hairColor: varchar("hairColor", { length: 100 }),
+  hairStyle: varchar("hairStyle", { length: 255 }),
+  hairLength: varchar("hairLength", { length: 100 }),
+  // Body features
+  bodyType: varchar("bodyType", { length: 100 }),
+  height: varchar("height", { length: 50 }),
+  // Distinctive features
+  distinctiveFeatures: text("distinctiveFeatures"),
+  // Reference images
+  primaryImageUrl: varchar("primaryImageUrl", { length: 512 }),
+  additionalImages: text("additionalImages"), // JSON array of URLs
+  // Generated identity clause
+  generatedDNAClause: text("generatedDNAClause"),
+  // Settings
+  isDefault: int("isDefault").default(0).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type CharacterDNA = typeof characterDNA.$inferSelect;
+export type InsertCharacterDNA = typeof characterDNA.$inferInsert;
+
+/**
+ * Brand Kits - Consistent styling across all prompts
+ */
+export const brandKits = mysqlTable("brandKits", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  name: varchar("name", { length: 255 }).notNull(),
+  // Colors
+  primaryColor: varchar("primaryColor", { length: 20 }),
+  secondaryColor: varchar("secondaryColor", { length: 20 }),
+  accentColor: varchar("accentColor", { length: 20 }),
+  colorPalette: text("colorPalette"), // JSON array of colors
+  // Style
+  photographyStyle: varchar("photographyStyle", { length: 100 }),
+  moodKeywords: text("moodKeywords"),
+  lightingPreference: varchar("lightingPreference", { length: 255 }),
+  // Tone
+  brandTone: varchar("brandTone", { length: 100 }),
+  targetAudience: varchar("targetAudience", { length: 255 }),
+  // Settings
+  isDefault: int("isDefault").default(0).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type BrandKit = typeof brandKits.$inferSelect;
+export type InsertBrandKit = typeof brandKits.$inferInsert;
+
+/**
+ * Stories/Campaigns - Group prompts for narrative consistency
+ */
+export const stories = mysqlTable("stories", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  title: varchar("title", { length: 255 }).notNull(),
+  description: text("description"),
+  // Story settings
+  characterDNAId: int("characterDNAId"),
+  brandKitId: int("brandKitId"),
+  // Narrative
+  storyArc: text("storyArc"),
+  settingDescription: text("settingDescription"),
+  timeframe: varchar("timeframe", { length: 100 }),
+  // Status
+  status: mysqlEnum("status", ["draft", "active", "completed"]).default("draft").notNull(),
+  sceneCount: int("sceneCount").default(0).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Story = typeof stories.$inferSelect;
+export type InsertStory = typeof stories.$inferInsert;
+
+/**
+ * Story Scenes - Individual scenes within a story
+ */
+export const storyScenes = mysqlTable("storyScenes", {
+  id: int("id").autoincrement().primaryKey(),
+  storyId: int("storyId").notNull(),
+  sceneNumber: int("sceneNumber").notNull(),
+  title: varchar("title", { length: 255 }),
+  description: text("description"),
+  // Scene details
+  location: varchar("location", { length: 255 }),
+  timeOfDay: varchar("timeOfDay", { length: 50 }),
+  mood: varchar("mood", { length: 100 }),
+  outfit: text("outfit"),
+  pose: varchar("pose", { length: 100 }),
+  // Generated content
+  generatedPrompt: text("generatedPrompt"),
+  generatedImageUrl: varchar("generatedImageUrl", { length: 512 }),
+  // Consistency
+  consistencyScore: int("consistencyScore"),
+  consistencyNotes: text("consistencyNotes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type StoryScene = typeof storyScenes.$inferSelect;
+export type InsertStoryScene = typeof storyScenes.$inferInsert;
+
+/**
+ * Outfit Library - Saved outfits for quick access
+ */
+export const outfitLibrary = mysqlTable("outfitLibrary", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  name: varchar("name", { length: 255 }).notNull(),
+  category: varchar("category", { length: 100 }),
+  description: text("description").notNull(),
+  // Outfit details
+  topDescription: text("topDescription"),
+  bottomDescription: text("bottomDescription"),
+  footwear: text("footwear"),
+  accessories: text("accessories"),
+  // Metadata
+  season: varchar("season", { length: 50 }),
+  occasion: varchar("occasion", { length: 100 }),
+  colorScheme: varchar("colorScheme", { length: 255 }),
+  isFavorite: int("isFavorite").default(0).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type OutfitLibraryItem = typeof outfitLibrary.$inferSelect;
+export type InsertOutfitLibraryItem = typeof outfitLibrary.$inferInsert;
+
+/**
+ * Style Presets - Predefined photography styles
+ */
+export const stylePresets = mysqlTable("stylePresets", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 100 }).notNull(),
+  category: varchar("category", { length: 50 }).notNull(),
+  description: text("description"),
+  // Style settings
+  lightingStyle: text("lightingStyle"),
+  colorGrading: text("colorGrading"),
+  moodKeywords: text("moodKeywords"),
+  technicalSettings: text("technicalSettings"),
+  // Example
+  examplePromptSnippet: text("examplePromptSnippet"),
+  isBuiltIn: int("isBuiltIn").default(1).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type StylePreset = typeof stylePresets.$inferSelect;
+export type InsertStylePreset = typeof stylePresets.$inferInsert;
+
+/**
+ * Camera Angles - Predefined camera angle options
+ */
+export const cameraAngles = mysqlTable("cameraAngles", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 100 }).notNull(),
+  description: text("description"),
+  promptSnippet: text("promptSnippet").notNull(),
+  category: varchar("category", { length: 50 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type CameraAngle = typeof cameraAngles.$inferSelect;
+export type InsertCameraAngle = typeof cameraAngles.$inferInsert;
+
+/**
+ * Expressions - Facial expression options
+ */
+export const expressions = mysqlTable("expressions", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 100 }).notNull(),
+  description: text("description"),
+  promptSnippet: text("promptSnippet").notNull(),
+  intensity: varchar("intensity", { length: 50 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type Expression = typeof expressions.$inferSelect;
+export type InsertExpression = typeof expressions.$inferInsert;
+
+/**
+ * Scheduled Posts - Calendar integration for planned content
+ */
+export const scheduledPosts = mysqlTable("scheduledPosts", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  promptId: int("promptId"),
+  storySceneId: int("storySceneId"),
+  // Scheduling
+  scheduledFor: timestamp("scheduledFor").notNull(),
+  platform: varchar("platform", { length: 50 }),
+  caption: text("caption"),
+  // Status
+  status: mysqlEnum("status", ["scheduled", "posted", "cancelled"]).default("scheduled").notNull(),
+  postedAt: timestamp("postedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type ScheduledPost = typeof scheduledPosts.$inferSelect;
+export type InsertScheduledPost = typeof scheduledPosts.$inferInsert;
+
+/**
+ * User Tutorial Progress - Track tutorial completion
+ */
+export const tutorialProgress = mysqlTable("tutorialProgress", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  tutorialId: varchar("tutorialId", { length: 100 }).notNull(),
+  stepCompleted: int("stepCompleted").default(0).notNull(),
+  totalSteps: int("totalSteps").notNull(),
+  isCompleted: int("isCompleted").default(0).notNull(),
+  completedAt: timestamp("completedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type TutorialProgress = typeof tutorialProgress.$inferSelect;
+export type InsertTutorialProgress = typeof tutorialProgress.$inferInsert;
+
+/**
+ * Negative Prompts - What NOT to include in images
+ */
+export const negativePrompts = mysqlTable("negativePrompts", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId"),
+  category: varchar("category", { length: 100 }),
+  content: text("content").notNull(),
+  isBuiltIn: int("isBuiltIn").default(0).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type NegativePrompt = typeof negativePrompts.$inferSelect;
+export type InsertNegativePrompt = typeof negativePrompts.$inferInsert;
+
+/**
+ * Favorite Poses - User's favorite poses for quick access
+ */
+export const favoritePoses = mysqlTable("favoritePoses", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  poseId: int("poseId").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type FavoritePose = typeof favoritePoses.$inferSelect;
+export type InsertFavoritePose = typeof favoritePoses.$inferInsert;

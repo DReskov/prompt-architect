@@ -6,6 +6,37 @@ import { z } from "zod";
 import { invokeLLM } from "./_core/llm";
 import { notifyOwner } from "./_core/notification";
 import { createPrompt, getUserPrompts, deletePrompt, toggleFavorite, getPoses, getTemplates, getTemplatesByCategory, getTrendingPrompts, recordPromptView, recordPromptShare } from "./db";
+import {
+  createCharacterDNA,
+  getUserCharacterDNAs,
+  getCharacterDNAById,
+  getDefaultCharacterDNA,
+  updateCharacterDNA,
+  deleteCharacterDNA,
+  createBrandKit,
+  getUserBrandKits,
+  getDefaultBrandKit,
+  createStory,
+  getUserStories,
+  getStoryById,
+  addStoryScene,
+  getStoryScenes,
+  createOutfit,
+  getUserOutfits,
+  toggleOutfitFavorite,
+  getStylePresets,
+  getStylePresetsByCategory,
+  getCameraAngles,
+  getExpressions,
+  createScheduledPost,
+  getUserScheduledPosts,
+  getTutorialProgress,
+  updateTutorialProgress,
+  getNegativePrompts,
+  createNegativePrompt,
+  toggleFavoritePose,
+  getUserFavoritePoses,
+} from "./db-ultimate";
 import { generateImage } from "./_core/imageGeneration";
 import { runAllSeeds } from "./seed";
 
@@ -22,6 +53,31 @@ RULES:
 8. Output ONLY the improved prompt, no explanations
 
 Your goal is to transform a good prompt into an EXCEPTIONAL one.`;
+
+const CHARACTER_DNA_SYSTEM_INSTRUCTIONS = `You are an expert at analyzing character features for AI image generation consistency.
+
+Analyze the provided character description and generate a detailed "Character DNA Clause" that can be inserted into any prompt to maintain character consistency.
+
+The clause should include:
+1. Precise facial features (face shape, eye color/shape, nose, lips, brows)
+2. Skin characteristics (tone, texture)
+3. Hair details (color, length, style, texture)
+4. Body type and proportions
+5. Distinctive features (moles, dimples, etc.)
+
+Output a single paragraph that starts with "The subject must have..." and includes all identifying features.`;
+
+const NEGATIVE_PROMPT_SYSTEM_INSTRUCTIONS = `You are an expert at creating negative prompts for AI image generation.
+
+Based on the user's scene description, generate a comprehensive negative prompt that will prevent common issues.
+
+Include relevant items from these categories:
+- Quality issues (blur, noise, artifacts)
+- Anatomical problems (deformed features, wrong proportions)
+- Style conflicts (if photorealistic is desired, exclude cartoon/anime)
+- Composition issues (cropping, framing)
+
+Output ONLY the negative prompt as a comma-separated list, no explanations.`;
 
 const PROMPT_SYSTEM_INSTRUCTIONS = `You are an expert prompt engineer specializing in creating detailed, structured prompts for AI image generation models like Gemini 2.5 Flash (Nano Banana).
 
@@ -328,6 +384,408 @@ Generate a complete, detailed prompt following the 6-section structure.`;
       .query(async ({ input }) => {
         const csv = input.prompts.join("\n");
         return { csv, format: "csv" };
+      }),
+  }),
+
+  // ============================================
+  // ULTIMATE EDITION ROUTERS
+  // ============================================
+
+  // Character DNA System
+  characterDNA: router({
+    create: protectedProcedure
+      .input(z.object({
+        name: z.string().min(1),
+        faceShape: z.string().optional(),
+        skinTone: z.string().optional(),
+        eyeColor: z.string().optional(),
+        eyeShape: z.string().optional(),
+        hairColor: z.string().optional(),
+        hairStyle: z.string().optional(),
+        hairLength: z.string().optional(),
+        bodyType: z.string().optional(),
+        height: z.string().optional(),
+        distinctiveFeatures: z.string().optional(),
+        primaryImageUrl: z.string().optional(),
+        isDefault: z.boolean().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        // Generate DNA clause using LLM
+        const description = `Face shape: ${input.faceShape || 'not specified'}, Skin tone: ${input.skinTone || 'not specified'}, Eye color: ${input.eyeColor || 'not specified'}, Eye shape: ${input.eyeShape || 'not specified'}, Hair color: ${input.hairColor || 'not specified'}, Hair style: ${input.hairStyle || 'not specified'}, Hair length: ${input.hairLength || 'not specified'}, Body type: ${input.bodyType || 'not specified'}, Height: ${input.height || 'not specified'}, Distinctive features: ${input.distinctiveFeatures || 'none'}`;
+        
+        const response = await invokeLLM({
+          messages: [
+            { role: "system", content: CHARACTER_DNA_SYSTEM_INSTRUCTIONS },
+            { role: "user", content: description },
+          ],
+        });
+        
+        const generatedDNAClause = String(response.choices[0]?.message?.content || "");
+        
+        await createCharacterDNA({
+          userId: ctx.user.id,
+          name: input.name,
+          faceShape: input.faceShape || null,
+          skinTone: input.skinTone || null,
+          eyeColor: input.eyeColor || null,
+          eyeShape: input.eyeShape || null,
+          hairColor: input.hairColor || null,
+          hairStyle: input.hairStyle || null,
+          hairLength: input.hairLength || null,
+          bodyType: input.bodyType || null,
+          height: input.height || null,
+          distinctiveFeatures: input.distinctiveFeatures || null,
+          primaryImageUrl: input.primaryImageUrl || null,
+          generatedDNAClause,
+          isDefault: input.isDefault ? 1 : 0,
+        });
+        
+        return { success: true, dnaClause: generatedDNAClause };
+      }),
+
+    list: protectedProcedure.query(async ({ ctx }) => {
+      return getUserCharacterDNAs(ctx.user.id);
+    }),
+
+    getDefault: protectedProcedure.query(async ({ ctx }) => {
+      return getDefaultCharacterDNA(ctx.user.id);
+    }),
+
+    update: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        name: z.string().optional(),
+        faceShape: z.string().optional(),
+        skinTone: z.string().optional(),
+        eyeColor: z.string().optional(),
+        hairColor: z.string().optional(),
+        hairStyle: z.string().optional(),
+        isDefault: z.boolean().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const { id, ...data } = input;
+        return updateCharacterDNA(id, ctx.user.id, {
+          ...data,
+          isDefault: data.isDefault ? 1 : 0,
+        });
+      }),
+
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        return deleteCharacterDNA(input.id, ctx.user.id);
+      }),
+  }),
+
+  // Brand Kits
+  brandKits: router({
+    create: protectedProcedure
+      .input(z.object({
+        name: z.string().min(1),
+        primaryColor: z.string().optional(),
+        secondaryColor: z.string().optional(),
+        accentColor: z.string().optional(),
+        photographyStyle: z.string().optional(),
+        moodKeywords: z.string().optional(),
+        lightingPreference: z.string().optional(),
+        brandTone: z.string().optional(),
+        targetAudience: z.string().optional(),
+        isDefault: z.boolean().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        await createBrandKit({
+          userId: ctx.user.id,
+          name: input.name,
+          primaryColor: input.primaryColor || null,
+          secondaryColor: input.secondaryColor || null,
+          accentColor: input.accentColor || null,
+          photographyStyle: input.photographyStyle || null,
+          moodKeywords: input.moodKeywords || null,
+          lightingPreference: input.lightingPreference || null,
+          brandTone: input.brandTone || null,
+          targetAudience: input.targetAudience || null,
+          isDefault: input.isDefault ? 1 : 0,
+        });
+        return { success: true };
+      }),
+
+    list: protectedProcedure.query(async ({ ctx }) => {
+      return getUserBrandKits(ctx.user.id);
+    }),
+
+    getDefault: protectedProcedure.query(async ({ ctx }) => {
+      return getDefaultBrandKit(ctx.user.id);
+    }),
+  }),
+
+  // Stories/Campaigns
+  stories: router({
+    create: protectedProcedure
+      .input(z.object({
+        title: z.string().min(1),
+        description: z.string().optional(),
+        characterDNAId: z.number().optional(),
+        brandKitId: z.number().optional(),
+        storyArc: z.string().optional(),
+        settingDescription: z.string().optional(),
+        timeframe: z.string().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        await createStory({
+          userId: ctx.user.id,
+          title: input.title,
+          description: input.description || null,
+          characterDNAId: input.characterDNAId || null,
+          brandKitId: input.brandKitId || null,
+          storyArc: input.storyArc || null,
+          settingDescription: input.settingDescription || null,
+          timeframe: input.timeframe || null,
+        });
+        return { success: true };
+      }),
+
+    list: protectedProcedure.query(async ({ ctx }) => {
+      return getUserStories(ctx.user.id);
+    }),
+
+    get: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ ctx, input }) => {
+        return getStoryById(input.id, ctx.user.id);
+      }),
+
+    addScene: protectedProcedure
+      .input(z.object({
+        storyId: z.number(),
+        sceneNumber: z.number(),
+        title: z.string().optional(),
+        description: z.string().optional(),
+        location: z.string().optional(),
+        timeOfDay: z.string().optional(),
+        mood: z.string().optional(),
+        outfit: z.string().optional(),
+        pose: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        await addStoryScene({
+          storyId: input.storyId,
+          sceneNumber: input.sceneNumber,
+          title: input.title || null,
+          description: input.description || null,
+          location: input.location || null,
+          timeOfDay: input.timeOfDay || null,
+          mood: input.mood || null,
+          outfit: input.outfit || null,
+          pose: input.pose || null,
+        });
+        return { success: true };
+      }),
+
+    getScenes: protectedProcedure
+      .input(z.object({ storyId: z.number() }))
+      .query(async ({ input }) => {
+        return getStoryScenes(input.storyId);
+      }),
+  }),
+
+  // Outfit Library
+  outfits: router({
+    create: protectedProcedure
+      .input(z.object({
+        name: z.string().min(1),
+        category: z.string().optional(),
+        description: z.string().min(1),
+        topDescription: z.string().optional(),
+        bottomDescription: z.string().optional(),
+        footwear: z.string().optional(),
+        accessories: z.string().optional(),
+        season: z.string().optional(),
+        occasion: z.string().optional(),
+        colorScheme: z.string().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        await createOutfit({
+          userId: ctx.user.id,
+          name: input.name,
+          category: input.category || null,
+          description: input.description,
+          topDescription: input.topDescription || null,
+          bottomDescription: input.bottomDescription || null,
+          footwear: input.footwear || null,
+          accessories: input.accessories || null,
+          season: input.season || null,
+          occasion: input.occasion || null,
+          colorScheme: input.colorScheme || null,
+        });
+        return { success: true };
+      }),
+
+    list: protectedProcedure.query(async ({ ctx }) => {
+      return getUserOutfits(ctx.user.id);
+    }),
+
+    toggleFavorite: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        return toggleOutfitFavorite(input.id, ctx.user.id);
+      }),
+  }),
+
+  // Style Presets
+  stylePresets: router({
+    list: publicProcedure.query(async () => {
+      return getStylePresets();
+    }),
+
+    byCategory: publicProcedure
+      .input(z.object({ category: z.string() }))
+      .query(async ({ input }) => {
+        return getStylePresetsByCategory(input.category);
+      }),
+  }),
+
+  // Camera Angles
+  cameraAngles: router({
+    list: publicProcedure.query(async () => {
+      return getCameraAngles();
+    }),
+  }),
+
+  // Expressions
+  expressions: router({
+    list: publicProcedure.query(async () => {
+      return getExpressions();
+    }),
+  }),
+
+  // Negative Prompts
+  negativePrompts: router({
+    list: publicProcedure.query(async () => {
+      return getNegativePrompts();
+    }),
+
+    generate: publicProcedure
+      .input(z.object({ sceneDescription: z.string() }))
+      .mutation(async ({ input }) => {
+        const response = await invokeLLM({
+          messages: [
+            { role: "system", content: NEGATIVE_PROMPT_SYSTEM_INSTRUCTIONS },
+            { role: "user", content: input.sceneDescription },
+          ],
+        });
+        
+        return {
+          success: true,
+          negativePrompt: response.choices[0]?.message?.content || "",
+        };
+      }),
+
+    create: protectedProcedure
+      .input(z.object({
+        category: z.string().optional(),
+        content: z.string().min(1),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        await createNegativePrompt({
+          userId: ctx.user.id,
+          category: input.category || null,
+          content: input.content,
+          isBuiltIn: 0,
+        });
+        return { success: true };
+      }),
+  }),
+
+  // Favorite Poses
+  favoritePoses: router({
+    toggle: protectedProcedure
+      .input(z.object({ poseId: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        const isFavorite = await toggleFavoritePose(ctx.user.id, input.poseId);
+        return { success: true, isFavorite };
+      }),
+
+    list: protectedProcedure.query(async ({ ctx }) => {
+      return getUserFavoritePoses(ctx.user.id);
+    }),
+  }),
+
+  // Scheduled Posts (Calendar)
+  scheduledPosts: router({
+    create: protectedProcedure
+      .input(z.object({
+        promptId: z.number().optional(),
+        storySceneId: z.number().optional(),
+        scheduledFor: z.string(),
+        platform: z.string().optional(),
+        caption: z.string().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        await createScheduledPost({
+          userId: ctx.user.id,
+          promptId: input.promptId || null,
+          storySceneId: input.storySceneId || null,
+          scheduledFor: new Date(input.scheduledFor),
+          platform: input.platform || null,
+          caption: input.caption || null,
+        });
+        return { success: true };
+      }),
+
+    list: protectedProcedure.query(async ({ ctx }) => {
+      return getUserScheduledPosts(ctx.user.id);
+    }),
+  }),
+
+  // Tutorial Progress
+  tutorial: router({
+    getProgress: protectedProcedure
+      .input(z.object({ tutorialId: z.string() }))
+      .query(async ({ ctx, input }) => {
+        return getTutorialProgress(ctx.user.id, input.tutorialId);
+      }),
+
+    updateProgress: protectedProcedure
+      .input(z.object({
+        tutorialId: z.string(),
+        step: z.number(),
+        totalSteps: z.number(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        return updateTutorialProgress(ctx.user.id, input.tutorialId, input.step, input.totalSteps);
+      }),
+  }),
+
+  // Prompt Variations
+  variations: router({
+    generate: publicProcedure
+      .input(z.object({
+        basePrompt: z.string().min(1),
+        count: z.number().min(1).max(5).default(3),
+      }))
+      .mutation(async ({ input }) => {
+        const variationInstructions = `Generate ${input.count} variations of the following prompt. Each variation should:
+1. Keep the same core concept and subject
+2. Vary the lighting, angle, or mood
+3. Maintain the 6-section structure
+4. Be distinct enough to create different images
+
+Output each variation separated by "---VARIATION---"`;
+
+        const response = await invokeLLM({
+          messages: [
+            { role: "system", content: variationInstructions },
+            { role: "user", content: input.basePrompt },
+          ],
+        });
+
+        const content = String(response.choices[0]?.message?.content || "");
+        const variations = content.split("---VARIATION---").map((v: string) => v.trim()).filter((v: string) => v.length > 0);
+
+        return {
+          success: true,
+          variations,
+        };
       }),
   }),
 
