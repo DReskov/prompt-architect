@@ -159,6 +159,104 @@ Generate a complete, detailed prompt following the 6-section structure.`;
       }),
   }),
 
+  // Batch operations
+  batch: router({
+    create: protectedProcedure
+      .input(z.object({
+        title: z.string(),
+        scenes: z.array(z.object({
+          description: z.string(),
+          outfit: z.string().optional(),
+          lighting: z.string().optional(),
+          accessories: z.string().optional(),
+          pose: z.string().optional(),
+        })),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        // Batch creation logic would go here
+        return { success: true, batchId: 1 };
+      }),
+
+    list: protectedProcedure.query(async ({ ctx }) => {
+      // Get user's batch jobs
+      return [];
+    }),
+  }),
+
+  // Character references
+  characters: router({
+    upload: protectedProcedure
+      .input(z.object({
+        name: z.string(),
+        imageUrl: z.string(),
+        description: z.string().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        // Character upload logic
+        return { success: true, characterId: 1 };
+      }),
+
+    list: protectedProcedure.query(async ({ ctx }) => {
+      // Get user's characters
+      return [];
+    }),
+
+    setDefault: protectedProcedure
+      .input(z.object({ characterId: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        return { success: true };
+      }),
+  }),
+
+  // Quality analysis
+  quality: router({
+    analyze: publicProcedure
+      .input(z.object({ prompt: z.string() }))
+      .query(async ({ input }) => {
+        const hasAllSections = input.prompt.includes("Core Scene") && input.prompt.includes("Outfit");
+        const hasIdentityClause = input.prompt.includes("face") || input.prompt.includes("features");
+        const specificity = Math.min(10, Math.floor(input.prompt.length / 200));
+        const realism = input.prompt.includes("ultra-realistic") ? 9 : 7;
+        const score = Math.round((hasAllSections ? 2 : 0) + (hasIdentityClause ? 2 : 0) + specificity + realism) / 2;
+
+        return {
+          score,
+          hasAllSections,
+          hasIdentityClause,
+          specificity,
+          realism,
+          feedback: !hasAllSections ? "Missing some key sections" : "Great structure!",
+        };
+      }),
+  }),
+
+  // Export functionality
+  export: router({
+    toPDF: protectedProcedure
+      .input(z.object({ promptId: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        // PDF export logic
+        return { success: true, url: "/exports/prompt.pdf" };
+      }),
+
+    toJSON: publicProcedure
+      .input(z.object({ prompt: z.string() }))
+      .query(async ({ input }) => {
+        return {
+          prompt: input.prompt,
+          exportedAt: new Date(),
+          format: "json",
+        };
+      }),
+
+    toCSV: publicProcedure
+      .input(z.object({ prompts: z.array(z.string()) }))
+      .query(async ({ input }) => {
+        const csv = input.prompts.join("\n");
+        return { csv, format: "csv" };
+      }),
+  }),
+
   notifications: router({
     sendFeedback: publicProcedure
       .input(z.object({

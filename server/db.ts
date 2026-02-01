@@ -1,6 +1,6 @@
 import { eq, desc, and } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users, prompts, InsertPrompt, Prompt } from "../drizzle/schema";
+import { InsertUser, users, prompts, InsertPrompt, Prompt, characterReferences, promptVersions, batchJobs, batchScenes, teams, teamMembers, sharedLibraries, promptQualityScores, trendingPrompts, promptShares, templates, poses, Pose, Template, TrendingPrompt, PromptShare } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -139,8 +139,7 @@ export async function toggleFavorite(id: number, userId: number): Promise<Prompt
 }
 
 
-// Import additional types
-import { Pose, Template, TrendingPrompt, PromptShare, poses, templates, trendingPrompts, promptShares } from "../drizzle/schema";
+// Additional type imports are already included in the main import
 
 // Pose operations
 
@@ -211,4 +210,200 @@ export async function recordPromptShare(promptId: number, userId?: number, platf
   }
   
   return newShare;
+}
+
+
+// Character References
+export async function saveCharacterReference(userId: number, name: string, imageUrl: string, description?: string, identityClause?: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(characterReferences).values({
+    userId,
+    name,
+    imageUrl,
+    description,
+    identityClause,
+  });
+  return result;
+}
+
+export async function getCharacterReferences(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.select().from(characterReferences).where(eq(characterReferences.userId, userId));
+}
+
+export async function getDefaultCharacterReference(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const result = await db.select().from(characterReferences).where(
+    and(eq(characterReferences.userId, userId), eq(characterReferences.isDefault, 1))
+  ).limit(1);
+  return result[0] || null;
+}
+
+// Prompt Versions
+export async function createPromptVersion(promptId: number, generatedPrompt: string, changes?: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const versions = await db.select().from(promptVersions).where(eq(promptVersions.promptId, promptId));
+  const nextVersion = versions.length + 1;
+  
+  return db.insert(promptVersions).values({
+    promptId,
+    version: nextVersion,
+    generatedPrompt,
+    changes,
+  });
+}
+
+export async function getPromptVersions(promptId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.select().from(promptVersions).where(eq(promptVersions.promptId, promptId)).orderBy(desc(promptVersions.version));
+}
+
+// Batch Jobs
+export async function createBatchJob(userId: number, title: string, totalScenes: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(batchJobs).values({
+    userId,
+    title,
+    totalScenes,
+  });
+  return result;
+}
+
+export async function getBatchJobs(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.select().from(batchJobs).where(eq(batchJobs.userId, userId)).orderBy(desc(batchJobs.createdAt));
+}
+
+export async function getBatchJob(batchJobId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const result = await db.select().from(batchJobs).where(eq(batchJobs.id, batchJobId));
+  return result[0] || null;
+}
+
+export async function updateBatchJobStatus(batchJobId: number, status: 'pending' | 'processing' | 'completed' | 'failed', completedScenes?: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const updates: any = { status };
+  if (completedScenes !== undefined) updates.completedScenes = completedScenes;
+  if (status === 'completed') updates.completedAt = new Date();
+  
+  return db.update(batchJobs).set(updates).where(eq(batchJobs.id, batchJobId));
+}
+
+// Batch Scenes
+export async function createBatchScene(batchJobId: number, sceneDescription: string, outfit?: string, lighting?: string, accessories?: string, pose?: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  return db.insert(batchScenes).values({
+    batchJobId,
+    sceneDescription,
+    outfit,
+    lighting,
+    accessories,
+    pose,
+  });
+}
+
+export async function getBatchScenes(batchJobId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.select().from(batchScenes).where(eq(batchScenes.batchJobId, batchJobId));
+}
+
+export async function updateBatchScene(batchSceneId: number, generatedPrompt: string, status: 'pending' | 'completed' | 'failed' = 'completed') {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.update(batchScenes).set({ generatedPrompt, status }).where(eq(batchScenes.id, batchSceneId));
+}
+
+// Teams
+export async function createTeam(ownerId: number, name: string, description?: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(teams).values({
+    ownerId,
+    name,
+    description,
+  });
+  return result;
+}
+
+export async function getUserTeams(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.select().from(teams).where(eq(teams.ownerId, userId));
+}
+
+export async function addTeamMember(teamId: number, userId: number, role: 'owner' | 'editor' | 'viewer' = 'viewer') {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.insert(teamMembers).values({ teamId, userId, role });
+}
+
+export async function getTeamMembers(teamId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.select().from(teamMembers).where(eq(teamMembers.teamId, teamId));
+}
+
+// Shared Libraries
+export async function addToSharedLibrary(teamId: number, promptId: number, addedBy: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.insert(sharedLibraries).values({ teamId, promptId, addedBy });
+}
+
+export async function getSharedLibraryPrompts(teamId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.select().from(sharedLibraries).where(eq(sharedLibraries.teamId, teamId));
+}
+
+// Prompt Quality Scores
+export async function calculateAndSaveQualityScore(promptId: number, generatedPrompt: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const hasAllSections = generatedPrompt.includes("Core Scene") && generatedPrompt.includes("Outfit") && generatedPrompt.includes("Lighting") ? 1 : 0;
+  const hasIdentityClause = generatedPrompt.includes("face") || generatedPrompt.includes("features") ? 1 : 0;
+  const specificity = Math.min(10, Math.floor(generatedPrompt.length / 200));
+  const realism = generatedPrompt.includes("ultra-realistic") || generatedPrompt.includes("photorealism") ? 9 : 7;
+  
+  const score = Math.round((hasAllSections * 2 + hasIdentityClause * 2 + specificity + realism) / 2);
+  
+  const feedback = [];
+  if (!hasAllSections) feedback.push("Missing some key sections");
+  if (!hasIdentityClause) feedback.push("Consider adding identity preservation details");
+  if (specificity < 5) feedback.push("Add more specific details for better results");
+  
+  return db.insert(promptQualityScores).values({
+    promptId,
+    score,
+    hasAllSections,
+    hasIdentityClause,
+    specificity,
+    realism,
+    feedback: feedback.join("; "),
+  });
+}
+
+export async function getPromptQualityScore(promptId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const result = await db.select().from(promptQualityScores).where(eq(promptQualityScores.promptId, promptId)).orderBy(desc(promptQualityScores.createdAt)).limit(1);
+  return result[0] || null;
 }

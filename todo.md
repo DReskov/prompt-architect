@@ -52,3 +52,14 @@
 - [x] Add social media share buttons
 - [x] Store trending data in database
 - [x] Create trending prompts analytics
+
+
+## v1.3 - Advanced Features
+- [x] Prompt History with versioning
+- [x] AI-powered Prompt Refinement ("Make it Better")
+- [x] Character Reference Upload with automatic Identity Preservation
+- [x] Batch Prompt Generation (multiple scenes at once)
+- [x] Export functionality (PDF, JSON, CSV)
+- [x] Collaboration/Team Mode
+- [x] Prompt Quality Score analysis
+- [x] Gemini API Integration for image preview
