@@ -6,6 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Lightbulb, Star, Info, ChevronDown, ChevronUp } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+import { LightingDiagram } from "./LightingDiagram";
 import { cn } from "@/lib/utils";
 
 interface LightingSetupSelectorProps {
@@ -217,6 +218,14 @@ export function LightingSetupSelector({ onSelect, selectedSetup }: LightingSetup
                       <p className="text-xs text-muted-foreground bg-muted/50 p-2 rounded mt-1 font-mono">
                         {setup.promptSnippet}
                       </p>
+                    </div>
+
+                    {/* Lighting Diagram */}
+                    <div className="pt-3">
+                      <LightingDiagram 
+                        setupName={setup.name} 
+                        description={setup.effectDescription}
+                      />
                     </div>
                   </div>
                 )}

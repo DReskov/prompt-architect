@@ -35,6 +35,7 @@ import { Tutorial, TutorialButton } from "@/components/Tutorial";
 import { LightingSetupSelector } from "@/components/LightingSetupSelector";
 import { CameraLensSelector } from "@/components/CameraLensSelector";
 import { PromptTemplatesGallery } from "@/components/PromptTemplatesGallery";
+import { PromptVersionCompare } from "@/components/PromptVersionCompare";
 
 export default function Home() {
   const { user, isAuthenticated } = useAuth();
@@ -76,6 +77,11 @@ export default function Home() {
   const [isRefining, setIsRefining] = useState(false);
   const [isGeneratingImage, setIsGeneratingImage] = useState(false);
   const [generatedImageUrl, setGeneratedImageUrl] = useState<string | null>(null);
+  
+  // Prompt comparison state
+  const [showComparison, setShowComparison] = useState(false);
+  const [originalPromptForCompare, setOriginalPromptForCompare] = useState("");
+  const [refinedPromptForCompare, setRefinedPromptForCompare] = useState("");
 
   // Check if first visit for tutorial
   useEffect(() => {
@@ -125,9 +131,10 @@ export default function Home() {
   const refineMutation = trpc.prompts.refine.useMutation({
     onSuccess: (data) => {
       const refined = typeof data.refinedPrompt === 'string' ? data.refinedPrompt : '';
-      setGeneratedPrompt(refined);
+      setRefinedPromptForCompare(refined);
       setIsRefining(false);
-      toast.success("Prompt refined! It's now even better.");
+      setShowComparison(true);
+      toast.info("Review the changes below");
     },
     onError: (error) => {
       setIsRefining(false);
@@ -219,7 +226,20 @@ export default function Home() {
   const handleRefine = () => {
     if (!generatedPrompt) return;
     setIsRefining(true);
+    setOriginalPromptForCompare(generatedPrompt);
     refineMutation.mutate({ prompt: generatedPrompt });
+  };
+
+  const handleAcceptRefinement = (refinedPrompt: string) => {
+    setGeneratedPrompt(refinedPrompt);
+    setShowComparison(false);
+    toast.success("Refined prompt accepted!");
+  };
+
+  const handleRevertRefinement = () => {
+    setGeneratedPrompt(originalPromptForCompare);
+    setShowComparison(false);
+    toast.info("Reverted to original prompt");
   };
 
   const handleGenerateImage = () => {
@@ -692,6 +712,17 @@ export default function Home() {
                           Generate Image
                         </Button>
                       </div>
+
+                      {/* Prompt Comparison View */}
+                      {showComparison && (
+                        <PromptVersionCompare
+                          originalPrompt={originalPromptForCompare}
+                          refinedPrompt={refinedPromptForCompare}
+                          onAccept={handleAcceptRefinement}
+                          onRevert={handleRevertRefinement}
+                          onClose={() => setShowComparison(false)}
+                        />
+                      )}
                     </div>
                   ) : (
                     <div className="text-center py-12 text-muted-foreground">

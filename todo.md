@@ -156,3 +156,27 @@
 - [x] Create "Open in Gemini" button
 - [x] Pre-fill prompt in Gemini interface
 - [x] Handle URL encoding for long prompts
+
+
+## v2.2 - FINAL FINAL Edition 🦖💎 ✅ COMPLETED
+
+### 💡 Lighting Diagram Visualization
+- [x] Create SVG-based lighting diagram component
+- [x] Show light positions relative to subject (key, fill, rim, background)
+- [x] Display equipment icons (softbox, beauty dish, reflector)
+- [x] Animate diagram when selecting different setups
+- [x] Add legend explaining light positions
+
+### 🔄 Prompt Versioning Compare
+- [x] Create side-by-side comparison view
+- [x] Highlight differences between original and refined prompts
+- [x] Show additions in green, removals in red
+- [x] Add "Accept Changes" and "Revert" buttons
+- [x] Store version history for each prompt
+
+### 📚 Tutorial Update
+- [x] Add step for Lighting Setup Selector
+- [x] Add step for Camera & Lens Guide
+- [x] Add step for Prompt Templates Gallery
+- [x] Update total step count (now 11 steps)
+- [x] Add tips for professional photography settings

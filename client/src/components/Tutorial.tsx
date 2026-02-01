@@ -5,7 +5,7 @@ import { Progress } from "@/components/ui/progress";
 import { 
   BookOpen, ChevronRight, ChevronLeft, X, 
   Sparkles, Dna, Wand2, Camera, Palette, 
-  Copy, Image, Layers, CheckCircle2 
+  Copy, Image, Layers, CheckCircle2, Lightbulb, GitCompare, Aperture
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -64,6 +64,30 @@ const TUTORIAL_STEPS: TutorialStep[] = [
   },
   {
     id: 5,
+    title: "Professional Lighting Setups",
+    description: "Choose from 16 professional lighting patterns used by photographers worldwide.",
+    icon: <Lightbulb className="h-8 w-8 text-yellow-400" />,
+    tips: [
+      "Rembrandt, Butterfly, Split, Loop, and more lighting styles",
+      "Visual diagram shows light positions relative to subject",
+      "Equipment recommendations for each setup (softbox, beauty dish, etc.)",
+      "Automatic prompt snippets for perfect lighting descriptions"
+    ]
+  },
+  {
+    id: 6,
+    title: "Camera & Lens Selection",
+    description: "Select professional cameras and lenses for authentic photography look.",
+    icon: <Aperture className="h-8 w-8 text-blue-400" />,
+    tips: [
+      "8 professional cameras: Sony A7R V, Canon R5, Hasselblad X2D...",
+      "8 lens options: 24mm wide to 135mm portrait",
+      "Aperture recommendations for different scenarios",
+      "Technical specs automatically added to your prompt"
+    ]
+  },
+  {
+    id: 7,
     title: "The 6-Section Structure",
     description: "Every prompt follows our proven structure for maximum quality and consistency.",
     icon: <Layers className="h-8 w-8 text-purple-400" />,
@@ -77,18 +101,19 @@ const TUTORIAL_STEPS: TutorialStep[] = [
     ]
   },
   {
-    id: 6,
-    title: "Make it Better & Variations",
-    description: "Refine your prompts with AI assistance and generate multiple variations.",
-    icon: <Sparkles className="h-8 w-8 text-purple-400" />,
+    id: 8,
+    title: "Make it Better & Compare",
+    description: "Refine your prompts with AI and see exactly what changed.",
+    icon: <GitCompare className="h-8 w-8 text-green-400" />,
     tips: [
       "Click 'Make it Better' to enhance any prompt",
-      "Generate 3-5 variations of the same concept",
-      "Compare and choose the best version"
+      "Side-by-side comparison shows additions in green, removals in red",
+      "Accept or revert changes with one click",
+      "Generate 3-5 variations of the same concept"
     ]
   },
   {
-    id: 7,
+    id: 9,
     title: "Batch Generation",
     description: "Create multiple prompts at once for planning content series or campaigns.",
     icon: <Image className="h-8 w-8 text-purple-400" />,
@@ -99,12 +124,24 @@ const TUTORIAL_STEPS: TutorialStep[] = [
     ]
   },
   {
-    id: 8,
-    title: "Copy & Use",
-    description: "Copy your generated prompt and paste it into Gemini or any AI image generator.",
+    id: 10,
+    title: "Prompt Templates Gallery",
+    description: "Browse curated, proven prompts organized by category.",
+    icon: <Palette className="h-8 w-8 text-pink-400" />,
+    tips: [
+      "Fashion Week, Beach Vacation, Business Meeting templates",
+      "One-click to use any template as starting point",
+      "All templates follow the 6-section structure"
+    ]
+  },
+  {
+    id: 11,
+    title: "Copy, Export & Use",
+    description: "Copy your generated prompt and use it anywhere.",
     icon: <Copy className="h-8 w-8 text-purple-400" />,
     tips: [
       "One-click copy to clipboard",
+      "'Open in Gemini' button for direct use",
       "Save prompts to your Library",
       "Export as PDF, JSON, or CSV"
     ]
