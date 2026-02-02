@@ -5,12 +5,13 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
 import { useTier } from "@/components/TierBadge";
+import { trpc } from "@/lib/trpc";
+import { toast } from "sonner";
 import { 
   Check, X, Crown, Sparkles, Zap, ArrowLeft, 
   Dna, Film, Camera, Download, BarChart3, Settings2,
   Infinity, Lock
 } from "lucide-react";
-import { toast } from "sonner";
 
 const FREE_FEATURES = [
   { name: "10 prompts per month", included: true },
@@ -58,11 +59,17 @@ export default function Pricing() {
     }
 
     setIsLoading(true);
-    // TODO: Integrate with Stripe when API key is provided
-    toast.info("Stripe payment integration coming soon!", {
-      description: "Contact support to upgrade to PRO.",
-    });
-    setIsLoading(false);
+    try {
+      const { data } = await trpc.stripe.createCheckout.useMutation();
+      if (data?.checkoutUrl) {
+        window.open(data.checkoutUrl, "_blank");
+        toast.success("Redirecting to checkout...");
+      }
+    } catch (error: any) {
+      toast.error(error.message || "Failed to create checkout session");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (

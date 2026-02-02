@@ -243,3 +243,28 @@
 - [x] Create Pricing page with feature comparison
 - [x] Implement feature gating logic
 - [x] Add PRO badges to Story Mode and Character DNA tabs
+
+
+## v3.0.1 - Stripe Payment Integration 💳
+
+### Stripe Setup
+- [x] Add Stripe feature via webdev_add_feature
+- [x] Configure Stripe API keys (test mode)
+- [x] Configure Price ID for PRO subscription
+
+### Payment Flow
+- [x] Create checkout session endpoint
+- [x] Implement Stripe webhook handler
+- [x] Handle successful payment → upgrade to PRO
+- [x] Handle subscription cancellation → downgrade to FREE
+
+### UI Updates
+- [x] Update Pricing page with Stripe checkout
+- [x] Update Paywall modal with payment button
+- [ ] Add subscription management UI
+- [ ] Show payment success/cancel pages
+
+### Testing
+- [ ] Test checkout flow with test card
+- [ ] Verify webhook receives events
+- [ ] Confirm PRO status activates after payment

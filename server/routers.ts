@@ -1052,6 +1052,21 @@ Output each variation separated by "---VARIATION---"`;
       }),
   }),
 
+  // Stripe Payments
+  stripe: router({
+    createCheckout: protectedProcedure.mutation(async ({ ctx }) => {
+      const { createCheckoutSession } = await import("./stripe/checkout");
+      const origin = ctx.req.headers.origin || "https://prompt-architect.manus.space";
+      const checkoutUrl = await createCheckoutSession(
+        ctx.user.id,
+        ctx.user.email || "",
+        ctx.user.name || null,
+        origin
+      );
+      return { checkoutUrl };
+    }),
+  }),
+
   notifications: router({
     sendFeedback: publicProcedure
       .input(z.object({
