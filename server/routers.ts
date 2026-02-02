@@ -879,6 +879,179 @@ Output each variation separated by "---VARIATION---"`;
       }),
   }),
 
+  // Preset Combos
+  presetCombos: router({
+    getUserPresets: protectedProcedure.query(async ({ ctx }) => {
+      const { getUserPresetCombos } = await import("./db");
+      return getUserPresetCombos(ctx.user.id);
+    }),
+
+    getPublicPresets: publicProcedure.query(async () => {
+      const { getPublicPresetCombos } = await import("./db");
+      return getPublicPresetCombos();
+    }),
+
+    create: protectedProcedure
+      .input(z.object({
+        name: z.string().min(1).max(100),
+        description: z.string().optional(),
+        isPublic: z.boolean().default(false),
+        lightingSetupId: z.number().optional(),
+        cameraBodyId: z.number().optional(),
+        lensId: z.number().optional(),
+        stylePresetId: z.number().optional(),
+        cameraAngleId: z.number().optional(),
+        expressionId: z.number().optional(),
+        poseId: z.number().optional(),
+        aperture: z.string().optional(),
+        aspectRatio: z.string().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const { createPresetCombo, getUserTier, TIER_LIMITS } = await import("./db");
+        const tier = await getUserTier(ctx.user.id);
+        if (!TIER_LIMITS[tier].canUsePresetCombos) {
+          throw new Error("Upgrade to PRO to save preset combos");
+        }
+        await createPresetCombo({
+          userId: ctx.user.id,
+          name: input.name,
+          description: input.description || null,
+          isPublic: input.isPublic ? 1 : 0,
+          lightingSetupId: input.lightingSetupId || null,
+          cameraBodyId: input.cameraBodyId || null,
+          lensId: input.lensId || null,
+          stylePresetId: input.stylePresetId || null,
+          cameraAngleId: input.cameraAngleId || null,
+          expressionId: input.expressionId || null,
+          poseId: input.poseId || null,
+          aperture: input.aperture || null,
+          aspectRatio: input.aspectRatio || null,
+        });
+        return { success: true };
+      }),
+
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        const { deletePresetCombo } = await import("./db");
+        await deletePresetCombo(input.id, ctx.user.id);
+        return { success: true };
+      }),
+
+    usePreset: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        const { getDb, incrementPresetComboUse } = await import("./db");
+        const { presetCombos } = await import("../drizzle/schema");
+        const { eq } = await import("drizzle-orm");
+        const db = await getDb();
+        if (!db) throw new Error("Database not available");
+        
+        const result = await db.select().from(presetCombos).where(eq(presetCombos.id, input.id)).limit(1);
+        if (!result[0]) throw new Error("Preset not found");
+        
+        await incrementPresetComboUse(input.id);
+        return result[0];
+      }),
+  }),
+
+  // Analytics
+  analytics: router({
+    getSummary: protectedProcedure.query(async ({ ctx }) => {
+      const { getAnalyticsSummary, getUserTier, TIER_LIMITS } = await import("./db");
+      const tier = await getUserTier(ctx.user.id);
+      if (!TIER_LIMITS[tier].canViewAnalytics) {
+        return { locked: true, tier };
+      }
+      const summary = await getAnalyticsSummary(ctx.user.id);
+      return { ...summary, locked: false, tier };
+    }),
+
+    getUsageHistory: protectedProcedure
+      .input(z.object({ days: z.number().default(30) }))
+      .query(async ({ ctx, input }) => {
+        const { getUserAnalytics, getUserTier, TIER_LIMITS } = await import("./db");
+        const tier = await getUserTier(ctx.user.id);
+        if (!TIER_LIMITS[tier].canViewAnalytics) {
+          return { locked: true, data: [] };
+        }
+        const data = await getUserAnalytics(ctx.user.id, input.days);
+        return { locked: false, data };
+      }),
+
+    track: protectedProcedure
+      .input(z.object({
+        actionType: z.string(),
+        lightingSetupId: z.number().optional(),
+        cameraBodyId: z.number().optional(),
+        lensId: z.number().optional(),
+        stylePresetId: z.number().optional(),
+        templateId: z.number().optional(),
+        presetComboId: z.number().optional(),
+        success: z.boolean().default(true),
+        promptLength: z.number().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const { trackUsage } = await import("./db");
+        await trackUsage({
+          userId: ctx.user.id,
+          actionType: input.actionType,
+          lightingSetupId: input.lightingSetupId || null,
+          cameraBodyId: input.cameraBodyId || null,
+          lensId: input.lensId || null,
+          stylePresetId: input.stylePresetId || null,
+          templateId: input.templateId || null,
+          presetComboId: input.presetComboId || null,
+          success: input.success ? 1 : 0,
+          promptLength: input.promptLength || null,
+        });
+        return { success: true };
+      }),
+  }),
+
+  // Tier Management
+  tier: router({
+    getCurrent: protectedProcedure.query(async ({ ctx }) => {
+      const { getUserTier, getUserPromptsUsedThisMonth, TIER_LIMITS } = await import("./db");
+      const tier = await getUserTier(ctx.user.id);
+      const promptsUsed = await getUserPromptsUsedThisMonth(ctx.user.id);
+      const limits = TIER_LIMITS[tier];
+      return {
+        tier,
+        promptsUsed,
+        promptsLimit: limits.promptsPerMonth,
+        limits,
+      };
+    }),
+
+    canGenerate: protectedProcedure.query(async ({ ctx }) => {
+      const { canUserGeneratePrompt } = await import("./db");
+      return canUserGeneratePrompt(ctx.user.id);
+    }),
+
+    checkFeatureAccess: protectedProcedure
+      .input(z.object({ feature: z.string() }))
+      .query(async ({ ctx, input }) => {
+        const { getUserTier, TIER_LIMITS } = await import("./db");
+        const tier = await getUserTier(ctx.user.id);
+        const limits = TIER_LIMITS[tier];
+        
+        const featureMap: Record<string, boolean> = {
+          batch: limits.canUseBatch,
+          characterDNA: limits.canUseCharacterDNA,
+          export: limits.canExport,
+          storyMode: limits.canUseStoryMode,
+          presetCombos: limits.canUsePresetCombos,
+          analytics: limits.canViewAnalytics,
+        };
+        
+        return {
+          allowed: featureMap[input.feature] ?? false,
+          tier,
+        };
+      }),
+  }),
+
   notifications: router({
     sendFeedback: publicProcedure
       .input(z.object({

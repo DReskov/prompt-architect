@@ -180,3 +180,66 @@
 - [x] Add step for Prompt Templates Gallery
 - [x] Update total step count (now 11 steps)
 - [x] Add tips for professional photography settings
+
+
+## v3.0 - Godzilla MONETIZED Edition 🦖💰
+
+### 🔐 Authentication & Login Options
+- [x] Keep Manus OAuth as primary login
+- [ ] Add Google OAuth login (requires Manus platform support)
+- [ ] Add GitHub OAuth login (requires Manus platform support)
+- [ ] Add X/Twitter OAuth login (requires Manus platform support)
+- [ ] Add Discord OAuth login (requires Manus platform support)
+- [x] Mandatory login before using any feature (LoginRequired modal)
+
+### 💎 Tier System (FREE vs PRO)
+- [x] Add subscription field to users table (free/pro/owner)
+- [x] Add promptsUsedThisMonth counter
+- [x] Add subscriptionExpiresAt timestamp
+- [x] Owner/Admin automatically gets PRO access forever
+- [x] FREE tier limits:
+  - [x] 10 prompts per month
+  - [x] 1 camera, 1 lens
+  - [x] 3 lighting setups
+  - [x] Basic poses and styles only
+  - [x] No batch generation
+  - [x] No Character DNA
+  - [x] No export
+- [x] PRO tier (5€/month) includes:
+  - [x] Unlimited prompts
+  - [x] All cameras and lenses (8+8)
+  - [x] All lighting setups (16)
+  - [x] Character DNA System
+  - [x] Batch Generation
+  - [x] Story Mode
+  - [x] Export (PDF, JSON, CSV)
+  - [x] Prompt Templates Gallery
+  - [x] Preset Combos
+  - [x] Analytics Dashboard
+
+### 🎯 Preset Combos
+- [x] Create preset_combos table
+- [x] Save favorite combinations (lighting + camera + lens + style)
+- [x] Quick apply preset with one click
+- [x] Share presets between users (PRO only)
+
+### 📊 Analytics Dashboard
+- [x] Track prompt generation statistics
+- [x] Show most used combinations
+- [x] Display usage trends over time
+- [x] Show success rate of different setups
+
+### 💳 Stripe Preparation
+- [ ] Add Stripe feature via webdev_add_feature (waiting for user's Stripe API key)
+- [x] Create subscription management UI (Pricing page)
+- [ ] Implement upgrade/downgrade flow (pending Stripe)
+- [ ] Add payment history view (pending Stripe)
+
+### 🚧 Paywall Components
+- [x] Create Paywall modal component
+- [x] Create TierBadge component (shows FREE/PRO/OWNER)
+- [x] Create ProFeatureGate component (wraps PRO-only features)
+- [x] Create LoginRequired modal component
+- [x] Create Pricing page with feature comparison
+- [x] Implement feature gating logic
+- [x] Add PRO badges to Story Mode and Character DNA tabs

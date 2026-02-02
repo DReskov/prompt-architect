@@ -11,6 +11,16 @@ export const users = mysqlTable("users", {
   email: varchar("email", { length: 320 }),
   loginMethod: varchar("loginMethod", { length: 64 }),
   role: mysqlEnum("role", ["user", "admin"]).default("user").notNull(),
+  // Subscription tier: free, pro, or owner (owner = permanent PRO)
+  subscriptionTier: mysqlEnum("subscriptionTier", ["free", "pro", "owner"]).default("free").notNull(),
+  // Number of prompts used this month (resets monthly)
+  promptsUsedThisMonth: int("promptsUsedThisMonth").default(0).notNull(),
+  // When the monthly counter was last reset
+  monthlyResetDate: timestamp("monthlyResetDate").defaultNow().notNull(),
+  // When PRO subscription expires (null for free/owner)
+  subscriptionExpiresAt: timestamp("subscriptionExpiresAt"),
+  // Stripe customer ID for payment management
+  stripeCustomerId: varchar("stripeCustomerId", { length: 255 }),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
@@ -632,3 +642,89 @@ export const userFavoriteCameraLens = mysqlTable("userFavoriteCameraLens", {
 
 export type UserFavoriteCameraLens = typeof userFavoriteCameraLens.$inferSelect;
 export type InsertUserFavoriteCameraLens = typeof userFavoriteCameraLens.$inferInsert;
+
+
+/**
+ * Preset Combos - Save favorite combinations of settings
+ */
+export const presetCombos = mysqlTable("presetCombos", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  name: varchar("name", { length: 100 }).notNull(),
+  description: text("description"),
+  // Settings stored as JSON
+  lightingSetupId: int("lightingSetupId"),
+  cameraBodyId: int("cameraBodyId"),
+  lensId: int("lensId"),
+  stylePresetId: int("stylePresetId"),
+  cameraAngleId: int("cameraAngleId"),
+  expressionId: int("expressionId"),
+  poseId: int("poseId"),
+  // Additional settings
+  aperture: varchar("aperture", { length: 20 }),
+  aspectRatio: varchar("aspectRatio", { length: 20 }),
+  // Sharing
+  isPublic: int("isPublic").default(0).notNull(),
+  useCount: int("useCount").default(0).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type PresetCombo = typeof presetCombos.$inferSelect;
+export type InsertPresetCombo = typeof presetCombos.$inferInsert;
+
+/**
+ * Usage Analytics - Track user activity
+ */
+export const usageAnalytics = mysqlTable("usageAnalytics", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  actionType: varchar("actionType", { length: 50 }).notNull(), // generate, refine, batch, export, etc.
+  // What was used
+  lightingSetupId: int("lightingSetupId"),
+  cameraBodyId: int("cameraBodyId"),
+  lensId: int("lensId"),
+  stylePresetId: int("stylePresetId"),
+  templateId: int("templateId"),
+  presetComboId: int("presetComboId"),
+  // Result
+  success: int("success").default(1).notNull(),
+  promptLength: int("promptLength"),
+  // Metadata
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type UsageAnalytics = typeof usageAnalytics.$inferSelect;
+export type InsertUsageAnalytics = typeof usageAnalytics.$inferInsert;
+
+/**
+ * Subscription History - Track subscription changes
+ */
+export const subscriptionHistory = mysqlTable("subscriptionHistory", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  previousTier: varchar("previousTier", { length: 20 }).notNull(),
+  newTier: varchar("newTier", { length: 20 }).notNull(),
+  reason: varchar("reason", { length: 100 }), // upgrade, downgrade, expired, cancelled
+  stripePaymentId: varchar("stripePaymentId", { length: 255 }),
+  amount: int("amount"), // in cents
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type SubscriptionHistory = typeof subscriptionHistory.$inferSelect;
+export type InsertSubscriptionHistory = typeof subscriptionHistory.$inferInsert;
+
+/**
+ * Feature Access - Define what each tier can access
+ */
+export const featureAccess = mysqlTable("featureAccess", {
+  id: int("id").autoincrement().primaryKey(),
+  featureName: varchar("featureName", { length: 100 }).notNull().unique(),
+  freeLimit: int("freeLimit"), // null = not available, 0 = unlimited, >0 = limited
+  proLimit: int("proLimit"), // null = not available, 0 = unlimited
+  description: text("description"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type FeatureAccess = typeof featureAccess.$inferSelect;
+export type InsertFeatureAccess = typeof featureAccess.$inferInsert;

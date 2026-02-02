@@ -36,6 +36,12 @@ import { LightingSetupSelector } from "@/components/LightingSetupSelector";
 import { CameraLensSelector } from "@/components/CameraLensSelector";
 import { PromptTemplatesGallery } from "@/components/PromptTemplatesGallery";
 import { PromptVersionCompare } from "@/components/PromptVersionCompare";
+import { PresetCombos } from "@/components/PresetCombos";
+import { AnalyticsDashboard } from "@/components/AnalyticsDashboard";
+import { Paywall, useTierCheck } from "@/components/Paywall";
+import { TierBadge, useTier } from "@/components/TierBadge";
+import { LoginRequired } from "@/components/LoginRequired";
+import { ProFeatureGate, ProBadge } from "@/components/ProFeatureGate";
 
 export default function Home() {
   const { user, isAuthenticated } = useAuth();
@@ -82,6 +88,11 @@ export default function Home() {
   const [showComparison, setShowComparison] = useState(false);
   const [originalPromptForCompare, setOriginalPromptForCompare] = useState("");
   const [refinedPromptForCompare, setRefinedPromptForCompare] = useState("");
+  
+  // Tier and paywall state
+  const { isPro, isOwner, promptsUsed, promptsLimit, canGenerate, refetch: refetchTier } = useTier();
+  const { paywallOpen, paywallFeature, showPaywall, closePaywall } = useTierCheck();
+  const [showLoginRequired, setShowLoginRequired] = useState(false);
 
   // Check if first visit for tutorial
   useEffect(() => {
@@ -159,6 +170,18 @@ export default function Home() {
   });
 
   const handleGenerate = () => {
+    // Check if user is logged in
+    if (!isAuthenticated) {
+      setShowLoginRequired(true);
+      return;
+    }
+    
+    // Check if user can generate (tier limits)
+    if (!canGenerate && !isPro) {
+      showPaywall("Prompt Generation");
+      return;
+    }
+    
     if (!sceneDescription.trim()) {
       toast.error("Please enter a scene description");
       return;
@@ -329,10 +352,15 @@ export default function Home() {
               Examples
             </Link>
             {isAuthenticated ? (
-              <Link href="/library" className="text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2">
-                <Library className="h-4 w-4" />
-                My Library
-              </Link>
+              <>
+                <div onClick={() => !isPro && showPaywall("PRO Features")} className="cursor-pointer">
+                  <TierBadge showUsage />
+                </div>
+                <Link href="/library" className="text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2">
+                  <Library className="h-4 w-4" />
+                  My Library
+                </Link>
+              </>
             ) : (
               <a href={getLoginUrl()} className="text-muted-foreground hover:text-foreground transition-colors">
                 Sign In
@@ -354,6 +382,20 @@ export default function Home() {
         {/* Mobile Navigation */}
         {mobileMenuOpen && (
           <nav className="md:hidden border-t border-border bg-background p-4 space-y-4">
+            {isAuthenticated && (
+              <div className="flex items-center justify-between py-2 border-b border-border pb-4 mb-2">
+                <TierBadge showUsage />
+                {!isPro && (
+                  <Button 
+                    size="sm" 
+                    onClick={() => { showPaywall("PRO Features"); setMobileMenuOpen(false); }}
+                    className="bg-gradient-to-r from-purple-500 to-pink-500 text-white"
+                  >
+                    Upgrade to PRO
+                  </Button>
+                )}
+              </div>
+            )}
             <button
               onClick={() => { setShowTutorial(true); setMobileMenuOpen(false); }}
               className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors py-2 w-full"
@@ -418,13 +460,15 @@ export default function Home() {
               <Image className="h-4 w-4" />
               <span className="hidden sm:inline">Upload</span>
             </TabsTrigger>
-            <TabsTrigger value="story" className="gap-2">
+            <TabsTrigger value="story" className="gap-2 relative">
               <Film className="h-4 w-4" />
               <span className="hidden sm:inline">Story</span>
+              {!isPro && <ProBadge className="absolute -top-1 -right-1 scale-75" />}
             </TabsTrigger>
-            <TabsTrigger value="dna" className="gap-2 hidden md:flex">
+            <TabsTrigger value="dna" className="gap-2 hidden md:flex relative">
               <Dna className="h-4 w-4" />
               <span className="hidden sm:inline">DNA</span>
+              {!isPro && <ProBadge className="absolute -top-1 -right-1 scale-75" />}
             </TabsTrigger>
           </TabsList>
 
@@ -589,12 +633,16 @@ export default function Home() {
 
               {/* Story Mode Tab */}
               <TabsContent value="story" className="mt-0">
-                <StoryMode />
+                <ProFeatureGate feature="Story Mode" featureKey="storyMode">
+                  <StoryMode />
+                </ProFeatureGate>
               </TabsContent>
 
               {/* Character DNA Tab */}
               <TabsContent value="dna" className="mt-0">
-                <CharacterDNAEditor />
+                <ProFeatureGate feature="Character DNA" featureKey="characterDNA">
+                  <CharacterDNAEditor />
+                </ProFeatureGate>
               </TabsContent>
             </div>
 
@@ -843,6 +891,19 @@ export default function Home() {
           <p className="mt-2">Character DNA • Story Mode • Style Presets • Batch Generation</p>
         </div>
       </footer>
+
+      {/* Modals */}
+      <Paywall 
+        isOpen={paywallOpen} 
+        onClose={closePaywall} 
+        feature={paywallFeature}
+        promptsUsed={promptsUsed}
+        promptsLimit={promptsLimit}
+      />
+      <LoginRequired 
+        isOpen={showLoginRequired} 
+        onClose={() => setShowLoginRequired(false)} 
+      />
     </div>
   );
 }

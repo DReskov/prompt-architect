@@ -43,6 +43,13 @@
       "when": 1769987941860,
       "tag": "0005_friendly_doomsday",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1769990228627,
+      "tag": "0006_elite_amphibian",
+      "breakpoints": true
     }
   ]
 }

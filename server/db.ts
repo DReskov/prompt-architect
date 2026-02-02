@@ -1,6 +1,6 @@
 import { eq, desc, and } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users, prompts, InsertPrompt, Prompt, characterReferences, promptVersions, batchJobs, batchScenes, teams, teamMembers, sharedLibraries, promptQualityScores, trendingPrompts, promptShares, templates, poses, Pose, Template, TrendingPrompt, PromptShare } from "../drizzle/schema";
+import { InsertUser, users, prompts, InsertPrompt, Prompt, characterReferences, promptVersions, batchJobs, batchScenes, teams, teamMembers, sharedLibraries, promptQualityScores, trendingPrompts, promptShares, templates, poses, Pose, Template, TrendingPrompt, PromptShare, presetCombos, InsertPresetCombo, PresetCombo, usageAnalytics, InsertUsageAnalytics, UsageAnalytics, subscriptionHistory, InsertSubscriptionHistory, featureAccess, InsertFeatureAccess } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -406,4 +406,289 @@ export async function getPromptQualityScore(promptId: number) {
   if (!db) throw new Error("Database not available");
   const result = await db.select().from(promptQualityScores).where(eq(promptQualityScores.promptId, promptId)).orderBy(desc(promptQualityScores.createdAt)).limit(1);
   return result[0] || null;
+}
+
+
+// ==================== TIER MANAGEMENT ====================
+
+export type SubscriptionTier = "free" | "pro" | "owner";
+
+export interface TierLimits {
+  promptsPerMonth: number | null; // null = unlimited
+  cameras: number | null;
+  lenses: number | null;
+  lightingSetups: number | null;
+  canUseBatch: boolean;
+  canUseCharacterDNA: boolean;
+  canExport: boolean;
+  canUseStoryMode: boolean;
+  canUsePresetCombos: boolean;
+  canViewAnalytics: boolean;
+}
+
+export const TIER_LIMITS: Record<SubscriptionTier, TierLimits> = {
+  free: {
+    promptsPerMonth: 10,
+    cameras: 1,
+    lenses: 1,
+    lightingSetups: 3,
+    canUseBatch: false,
+    canUseCharacterDNA: false,
+    canExport: false,
+    canUseStoryMode: false,
+    canUsePresetCombos: false,
+    canViewAnalytics: false,
+  },
+  pro: {
+    promptsPerMonth: null, // unlimited
+    cameras: null,
+    lenses: null,
+    lightingSetups: null,
+    canUseBatch: true,
+    canUseCharacterDNA: true,
+    canExport: true,
+    canUseStoryMode: true,
+    canUsePresetCombos: true,
+    canViewAnalytics: true,
+  },
+  owner: {
+    promptsPerMonth: null, // unlimited
+    cameras: null,
+    lenses: null,
+    lightingSetups: null,
+    canUseBatch: true,
+    canUseCharacterDNA: true,
+    canExport: true,
+    canUseStoryMode: true,
+    canUsePresetCombos: true,
+    canViewAnalytics: true,
+  },
+};
+
+export async function getUserTier(userId: number): Promise<SubscriptionTier> {
+  const db = await getDb();
+  if (!db) return "free";
+  
+  const result = await db.select({ 
+    subscriptionTier: users.subscriptionTier,
+    subscriptionExpiresAt: users.subscriptionExpiresAt,
+    role: users.role,
+    openId: users.openId,
+  }).from(users).where(eq(users.id, userId)).limit(1);
+  
+  if (!result[0]) return "free";
+  
+  const user = result[0];
+  
+  // Owner check - admin role or owner openId
+  if (user.role === "admin" || user.openId === ENV.ownerOpenId) {
+    return "owner";
+  }
+  
+  // Check if PRO subscription is still valid
+  if (user.subscriptionTier === "pro") {
+    if (user.subscriptionExpiresAt && new Date(user.subscriptionExpiresAt) < new Date()) {
+      // Subscription expired, downgrade to free
+      await db.update(users).set({ subscriptionTier: "free" }).where(eq(users.id, userId));
+      return "free";
+    }
+    return "pro";
+  }
+  
+  return user.subscriptionTier as SubscriptionTier || "free";
+}
+
+export async function getUserPromptsUsedThisMonth(userId: number): Promise<number> {
+  const db = await getDb();
+  if (!db) return 0;
+  
+  const result = await db.select({
+    promptsUsedThisMonth: users.promptsUsedThisMonth,
+    monthlyResetDate: users.monthlyResetDate,
+  }).from(users).where(eq(users.id, userId)).limit(1);
+  
+  if (!result[0]) return 0;
+  
+  const user = result[0];
+  const now = new Date();
+  const resetDate = new Date(user.monthlyResetDate);
+  
+  // Check if we need to reset the counter (new month)
+  if (now.getMonth() !== resetDate.getMonth() || now.getFullYear() !== resetDate.getFullYear()) {
+    await db.update(users).set({ 
+      promptsUsedThisMonth: 0, 
+      monthlyResetDate: now 
+    }).where(eq(users.id, userId));
+    return 0;
+  }
+  
+  return user.promptsUsedThisMonth;
+}
+
+export async function incrementPromptsUsed(userId: number): Promise<void> {
+  const db = await getDb();
+  if (!db) return;
+  
+  const current = await getUserPromptsUsedThisMonth(userId);
+  await db.update(users).set({ 
+    promptsUsedThisMonth: current + 1 
+  }).where(eq(users.id, userId));
+}
+
+export async function canUserGeneratePrompt(userId: number): Promise<{ allowed: boolean; reason?: string; remaining?: number }> {
+  const tier = await getUserTier(userId);
+  const limits = TIER_LIMITS[tier];
+  
+  if (limits.promptsPerMonth === null) {
+    return { allowed: true };
+  }
+  
+  const used = await getUserPromptsUsedThisMonth(userId);
+  const remaining = limits.promptsPerMonth - used;
+  
+  if (remaining <= 0) {
+    return { 
+      allowed: false, 
+      reason: "Monthly prompt limit reached. Upgrade to PRO for unlimited prompts.",
+      remaining: 0
+    };
+  }
+  
+  return { allowed: true, remaining };
+}
+
+export async function upgradeUserToPro(userId: number, months: number = 1): Promise<void> {
+  const db = await getDb();
+  if (!db) return;
+  
+  const expiresAt = new Date();
+  expiresAt.setMonth(expiresAt.getMonth() + months);
+  
+  // Get current tier for history
+  const currentTier = await getUserTier(userId);
+  
+  await db.update(users).set({
+    subscriptionTier: "pro",
+    subscriptionExpiresAt: expiresAt,
+  }).where(eq(users.id, userId));
+  
+  // Record in history
+  await db.insert(subscriptionHistory).values({
+    userId,
+    previousTier: currentTier,
+    newTier: "pro",
+    reason: "upgrade",
+  });
+}
+
+export async function downgradeUserToFree(userId: number, reason: string = "cancelled"): Promise<void> {
+  const db = await getDb();
+  if (!db) return;
+  
+  const currentTier = await getUserTier(userId);
+  
+  await db.update(users).set({
+    subscriptionTier: "free",
+    subscriptionExpiresAt: null,
+  }).where(eq(users.id, userId));
+  
+  await db.insert(subscriptionHistory).values({
+    userId,
+    previousTier: currentTier,
+    newTier: "free",
+    reason,
+  });
+}
+
+// ==================== PRESET COMBOS ====================
+
+export async function createPresetCombo(combo: InsertPresetCombo): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.insert(presetCombos).values(combo);
+}
+
+export async function getUserPresetCombos(userId: number): Promise<PresetCombo[]> {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(presetCombos).where(eq(presetCombos.userId, userId)).orderBy(desc(presetCombos.createdAt));
+}
+
+export async function getPublicPresetCombos(): Promise<PresetCombo[]> {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(presetCombos).where(eq(presetCombos.isPublic, 1)).orderBy(desc(presetCombos.useCount)).limit(50);
+}
+
+export async function deletePresetCombo(id: number, userId: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.delete(presetCombos).where(and(eq(presetCombos.id, id), eq(presetCombos.userId, userId)));
+}
+
+export async function incrementPresetComboUse(id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) return;
+  const combo = await db.select().from(presetCombos).where(eq(presetCombos.id, id)).limit(1);
+  if (combo[0]) {
+    await db.update(presetCombos).set({ useCount: combo[0].useCount + 1 }).where(eq(presetCombos.id, id));
+  }
+}
+
+// ==================== USAGE ANALYTICS ====================
+
+export async function trackUsage(analytics: InsertUsageAnalytics): Promise<void> {
+  const db = await getDb();
+  if (!db) return;
+  await db.insert(usageAnalytics).values(analytics);
+}
+
+export async function getUserAnalytics(userId: number, days: number = 30): Promise<UsageAnalytics[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const since = new Date();
+  since.setDate(since.getDate() - days);
+  
+  return db.select().from(usageAnalytics)
+    .where(eq(usageAnalytics.userId, userId))
+    .orderBy(desc(usageAnalytics.createdAt))
+    .limit(1000);
+}
+
+export async function getAnalyticsSummary(userId: number): Promise<{
+  totalPrompts: number;
+  thisMonth: number;
+  favoriteCamera: string | null;
+  favoriteLighting: string | null;
+}> {
+  const db = await getDb();
+  if (!db) return { totalPrompts: 0, thisMonth: 0, favoriteCamera: null, favoriteLighting: null };
+  
+  const allAnalytics = await db.select().from(usageAnalytics).where(eq(usageAnalytics.userId, userId));
+  
+  const now = new Date();
+  const thisMonthAnalytics = allAnalytics.filter(a => {
+    const created = new Date(a.createdAt);
+    return created.getMonth() === now.getMonth() && created.getFullYear() === now.getFullYear();
+  });
+  
+  // Count camera usage
+  const cameraCount: Record<number, number> = {};
+  const lightingCount: Record<number, number> = {};
+  
+  allAnalytics.forEach(a => {
+    if (a.cameraBodyId) cameraCount[a.cameraBodyId] = (cameraCount[a.cameraBodyId] || 0) + 1;
+    if (a.lightingSetupId) lightingCount[a.lightingSetupId] = (lightingCount[a.lightingSetupId] || 0) + 1;
+  });
+  
+  const favoriteCamera = Object.entries(cameraCount).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+  const favoriteLighting = Object.entries(lightingCount).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+  
+  return {
+    totalPrompts: allAnalytics.filter(a => a.actionType === "generate").length,
+    thisMonth: thisMonthAnalytics.filter(a => a.actionType === "generate").length,
+    favoriteCamera,
+    favoriteLighting,
+  };
 }
