@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Upload, X, Loader2, Image as ImageIcon } from "lucide-react";
 import { toast } from "sonner";
+import { trpc } from "@/lib/trpc";
 
 interface ImageUploadAnalyzerProps {
   onImageAnalyzed: (analysis: {
@@ -19,6 +20,19 @@ export default function ImageUploadAnalyzer({ onImageAnalyzed }: ImageUploadAnal
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const analyzeImageMutation = trpc.prompts.analyzeImage.useMutation({
+    onSuccess: (data) => {
+      onImageAnalyzed(data);
+      setIsAnalyzing(false);
+      toast.success("Image analyzed! Details extracted.");
+      setPreview(null);
+    },
+    onError: (error) => {
+      setIsAnalyzing(false);
+      toast.error(error.message || "Failed to analyze image");
+    },
+  });
+
   const handleFileSelect = async (file: File) => {
     if (!file.type.startsWith("image/")) {
       toast.error("Please select a valid image file");
@@ -32,24 +46,14 @@ export default function ImageUploadAnalyzer({ onImageAnalyzed }: ImageUploadAnal
 
     const reader = new FileReader();
     reader.onload = (e) => {
-      setPreview(e.target?.result as string);
+      const dataUrl = e.target?.result as string;
+      setPreview(dataUrl);
+      setIsAnalyzing(true);
+      analyzeImageMutation.mutate({
+        imageUrl: dataUrl,
+      });
     };
     reader.readAsDataURL(file);
-
-    // Simulate image analysis
-    setIsAnalyzing(true);
-    setTimeout(() => {
-      onImageAnalyzed({
-        scene: "Indoor studio setting with professional lighting",
-        outfit: "Professional business attire",
-        lighting: "Studio lighting with soft key light",
-        accessories: "Minimal jewelry",
-        pose: "Standing confidently",
-      });
-      setIsAnalyzing(false);
-      toast.success("Image analyzed! Details extracted.");
-      setPreview(null);
-    }, 2000);
   };
 
   const handleDrop = (e: React.DragEvent) => {
@@ -66,7 +70,7 @@ export default function ImageUploadAnalyzer({ onImageAnalyzed }: ImageUploadAnal
           Upload Photo
         </CardTitle>
         <CardDescription>
-          Upload a photo to automatically extract scene details
+          Upload a photo to automatically extract scene details using AI
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -86,7 +90,7 @@ export default function ImageUploadAnalyzer({ onImageAnalyzed }: ImageUploadAnal
               {isAnalyzing ? (
                 <div className="flex items-center justify-center gap-2">
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span className="text-sm text-muted-foreground">Analyzing image...</span>
+                  <span className="text-sm text-muted-foreground">Analyzing image with AI...</span>
                 </div>
               ) : (
                 <Button

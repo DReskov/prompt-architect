@@ -364,6 +364,12 @@ export default function Home() {
                   <Library className="h-4 w-4" />
                   My Library
                 </Link>
+                {isOwner && (
+                  <Link href="/admin" className="text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2">
+                    <Settings2 className="h-4 w-4" />
+                    Admin
+                  </Link>
+                )}
               </>
             ) : (
               <a href={getLoginUrl()} className="text-muted-foreground hover:text-foreground transition-colors">
@@ -424,14 +430,26 @@ export default function Home() {
               Pricing
             </Link>
             {isAuthenticated ? (
-              <Link
-                href="/library"
-                className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors py-2"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <Library className="h-5 w-5" />
-                My Library
-              </Link>
+              <>
+                <Link
+                  href="/library"
+                  className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors py-2"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  <Library className="h-5 w-5" />
+                  My Library
+                </Link>
+                {isOwner && (
+                  <Link
+                    href="/admin"
+                    className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors py-2"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    <Settings2 className="h-5 w-5" />
+                    Admin Panel
+                  </Link>
+                )}
+              </>
             ) : (
               <a
                 href={getLoginUrl()}
@@ -445,21 +463,21 @@ export default function Home() {
       </header>
 
       {/* Main Content */}
-      <main className="container py-6 md:py-10">
+      <main className="w-full px-4 sm:px-6 md:px-8 py-4 sm:py-6 md:py-10 max-w-7xl mx-auto">
         {/* Hero Section */}
-        <div className="text-center mb-8 md:mb-12">
-          <h1 className="text-3xl md:text-5xl font-bold mb-4">
+        <div className="text-center mb-6 sm:mb-8 md:mb-12">
+          <h1 className="text-2xl sm:text-3xl md:text-5xl font-bold mb-3 sm:mb-4">
             <span className="gradient-text">Prompt Godzilla</span> Ultimate Edition
           </h1>
-          <p className="text-muted-foreground text-lg md:text-xl max-w-2xl mx-auto">
+          <p className="text-muted-foreground text-sm sm:text-base md:text-lg lg:text-xl max-w-2xl mx-auto px-2">
             The most powerful prompt generator for AI image creation. 
             Character DNA, Story Mode, Style Presets, and more.
           </p>
         </div>
 
         {/* Main Tabs */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid grid-cols-4 md:grid-cols-5 w-full max-w-2xl mx-auto">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 sm:space-y-6">
+          <TabsList className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 w-full max-w-full sm:max-w-2xl mx-auto overflow-x-auto">
             <TabsTrigger value="manual" className="gap-2">
               <Wand2 className="h-4 w-4" />
               <span className="hidden sm:inline">Create</span>

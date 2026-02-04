@@ -40,6 +40,7 @@ import {
 import { generateImage } from "./_core/imageGeneration";
 import { runAllSeeds } from "./seed";
 import { getAllUsers, getUserById, changeUserTier, grantProAccess, revokeProAccess, resetPromptCounter } from "./admin";
+import { analyzeImageProcedure } from "./image-analysis";
 
 const REFINEMENT_SYSTEM_INSTRUCTIONS = `You are an expert prompt engineer. Your task is to IMPROVE an existing AI image generation prompt.
 
@@ -258,6 +259,8 @@ Generate a complete, detailed prompt following the 6-section structure.`;
           };
         }
       }),
+
+    analyzeImage: analyzeImageProcedure,
   }),
 
   // Admin seed procedure

@@ -294,3 +294,18 @@
 - [x] Restrict admin panel to OWNER only
 - [ ] Log all admin actions
 - [ ] Add audit trail for tier changes
+
+
+## Bug Fixes - v3.0.3
+
+### Critical Issues
+- [x] Fix image upload feature (now uses LLM for real image analysis)
+- [x] Add Admin panel link to navigation menu (visible for OWNER only)
+- [x] Optimize mobile responsiveness (responsive padding, font sizes, grid layout)
+
+### Mobile Optimization
+- [x] Ensure proper viewport meta tags (already configured)
+- [x] Stack navigation items vertically on mobile (hamburger menu)
+- [x] Make buttons and inputs touch-friendly (responsive spacing)
+- [x] Optimize modal/dialog sizes for small screens
+- [x] Fix text overflow and wrapping issues (responsive typography)
