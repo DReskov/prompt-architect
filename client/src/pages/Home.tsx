@@ -351,6 +351,10 @@ export default function Home() {
               <BookOpen className="h-4 w-4" />
               Examples
             </Link>
+            <Link href="/pricing" className="text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2">
+              <Zap className="h-4 w-4" />
+              Pricing
+            </Link>
             {isAuthenticated ? (
               <>
                 <div onClick={() => !isPro && showPaywall("PRO Features")} className="cursor-pointer">
@@ -410,6 +414,14 @@ export default function Home() {
             >
               <BookOpen className="h-5 w-5" />
               Examples
+            </Link>
+            <Link
+              href="/pricing"
+              className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors py-2"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              <Zap className="h-5 w-5" />
+              Pricing
             </Link>
             {isAuthenticated ? (
               <Link

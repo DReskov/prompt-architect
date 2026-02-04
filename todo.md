@@ -268,3 +268,29 @@
 - [ ] Test checkout flow with test card
 - [ ] Verify webhook receives events
 - [ ] Confirm PRO status activates after payment
+
+
+## v3.0.2 - Admin Panel & User Management 👑
+
+### Admin Dashboard
+- [x] Create admin panel page (/admin)
+- [x] List all users with their tier and usage stats
+- [x] Search and filter users
+- [x] View user details (email, tier, subscription status, prompts used)
+
+### User Tier Management
+- [x] Add button to change user tier (FREE → PRO → OWNER)
+- [x] Add button to grant free PRO access to friends
+- [x] Add button to revoke PRO access
+- [ ] Show tier change history
+
+### Subscription Management
+- [ ] View all active subscriptions
+- [ ] View subscription history
+- [ ] Manual subscription renewal/cancellation
+- [ ] View payment history
+
+### Admin Permissions
+- [x] Restrict admin panel to OWNER only
+- [ ] Log all admin actions
+- [ ] Add audit trail for tier changes

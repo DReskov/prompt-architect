@@ -39,6 +39,7 @@ import {
 } from "./db-ultimate";
 import { generateImage } from "./_core/imageGeneration";
 import { runAllSeeds } from "./seed";
+import { getAllUsers, getUserById, changeUserTier, grantProAccess, revokeProAccess, resetPromptCounter } from "./admin";
 
 const REFINEMENT_SYSTEM_INSTRUCTIONS = `You are an expert prompt engineer. Your task is to IMPROVE an existing AI image generation prompt.
 
@@ -269,6 +270,12 @@ Generate a complete, detailed prompt following the 6-section structure.`;
       await runAllSeeds();
       return { success: true, message: 'Database seeded successfully' };
     }),
+    getAllUsers: getAllUsers,
+    getUserById: getUserById,
+    changeUserTier: changeUserTier,
+    grantProAccess: grantProAccess,
+    revokeProAccess: revokeProAccess,
+    resetPromptCounter: resetPromptCounter,
   }),
 
   poses: router({
