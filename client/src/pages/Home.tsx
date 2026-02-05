@@ -42,6 +42,7 @@ import { Paywall, useTierCheck } from "@/components/Paywall";
 import { TierBadge, useTier } from "@/components/TierBadge";
 import { LoginRequired } from "@/components/LoginRequired";
 import { ProFeatureGate, ProBadge } from "@/components/ProFeatureGate";
+import { AppSidebar } from "@/components/AppSidebar";
 
 export default function Home() {
   const { user, isAuthenticated } = useAuth();
@@ -327,7 +328,12 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex">
+      {/* Sidebar */}
+      <AppSidebar />
+
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col">
       {/* Tutorial Modal */}
       {showTutorial && (
         <Tutorial 
@@ -336,130 +342,17 @@ export default function Home() {
         />
       )}
 
-      {/* Header */}
-      <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container flex h-16 items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <Sparkles className="h-6 w-6 text-primary" />
-            <span className="text-xl font-bold gradient-text">Prompt Architect</span>
-          </Link>
-
-          {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-4">
+      {/* Minimal Header - Sidebar handles main navigation */}
+      <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <div className="flex h-14 items-center justify-between px-4 md:px-6">
+          <div className="flex items-center gap-2 md:hidden">
+            <Sparkles className="h-5 w-5 text-primary" />
+            <span className="text-sm font-bold">Prompt Architect</span>
+          </div>
+          <div className="ml-auto">
             <TutorialButton onClick={() => setShowTutorial(true)} />
-            <Link href="/examples" className="text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2">
-              <BookOpen className="h-4 w-4" />
-              Examples
-            </Link>
-            <Link href="/pricing" className="text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2">
-              <Zap className="h-4 w-4" />
-              Pricing
-            </Link>
-            {isAuthenticated ? (
-              <>
-                <div onClick={() => !isPro && showPaywall("PRO Features")} className="cursor-pointer">
-                  <TierBadge showUsage />
-                </div>
-                <Link href="/library" className="text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2">
-                  <Library className="h-4 w-4" />
-                  My Library
-                </Link>
-                {isOwner && (
-                  <Link href="/admin" className="text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2">
-                    <Settings2 className="h-4 w-4" />
-                    Admin
-                  </Link>
-                )}
-              </>
-            ) : (
-              <a href={getLoginUrl()} className="text-muted-foreground hover:text-foreground transition-colors">
-                Sign In
-              </a>
-            )}
-          </nav>
-
-          {/* Mobile Menu Button */}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="md:hidden"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          >
-            {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-          </Button>
+          </div>
         </div>
-
-        {/* Mobile Navigation */}
-        {mobileMenuOpen && (
-          <nav className="md:hidden border-t border-border bg-background p-4 space-y-4">
-            {isAuthenticated && (
-              <div className="flex items-center justify-between py-2 border-b border-border pb-4 mb-2">
-                <TierBadge showUsage />
-                {!isPro && (
-                  <Button 
-                    size="sm" 
-                    onClick={() => { showPaywall("PRO Features"); setMobileMenuOpen(false); }}
-                    className="bg-gradient-to-r from-purple-500 to-pink-500 text-white"
-                  >
-                    Upgrade to PRO
-                  </Button>
-                )}
-              </div>
-            )}
-            <button
-              onClick={() => { setShowTutorial(true); setMobileMenuOpen(false); }}
-              className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors py-2 w-full"
-            >
-              <BookOpen className="h-5 w-5" />
-              Tutorial
-            </button>
-            <Link
-              href="/examples"
-              className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors py-2"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              <BookOpen className="h-5 w-5" />
-              Examples
-            </Link>
-            <Link
-              href="/pricing"
-              className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors py-2"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              <Zap className="h-5 w-5" />
-              Pricing
-            </Link>
-            {isAuthenticated ? (
-              <>
-                <Link
-                  href="/library"
-                  className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors py-2"
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  <Library className="h-5 w-5" />
-                  My Library
-                </Link>
-                {isOwner && (
-                  <Link
-                    href="/admin"
-                    className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors py-2"
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    <Settings2 className="h-5 w-5" />
-                    Admin Panel
-                  </Link>
-                )}
-              </>
-            ) : (
-              <a
-                href={getLoginUrl()}
-                className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors py-2"
-              >
-                Sign In
-              </a>
-            )}
-          </nav>
-        )}
       </header>
 
       {/* Main Content */}
@@ -934,6 +827,7 @@ export default function Home() {
         isOpen={showLoginRequired} 
         onClose={() => setShowLoginRequired(false)} 
       />
+      </div>
     </div>
   );
 }

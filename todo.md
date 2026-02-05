@@ -309,3 +309,30 @@
 - [x] Make buttons and inputs touch-friendly (responsive spacing)
 - [x] Optimize modal/dialog sizes for small screens
 - [x] Fix text overflow and wrapping issues (responsive typography)
+
+
+## v3.0.4 - Mobile-First UI Redesign 📱
+
+### Sidebar Navigation
+- [x] Create sidebar layout component with collapsible sections
+- [x] Move all feature tabs into sidebar menus
+- [x] Add hamburger menu for mobile
+- [x] Implement smooth sidebar animations
+
+### Feature Organization
+- [x] Group "Create Prompt" features in collapsible menu
+- [x] Group "Advanced Options" in collapsible menu
+- [x] Group "Templates & Presets" in collapsible menu
+- [x] Group "Analytics & History" in collapsible menu
+
+### Mobile Optimization
+- [x] Hide sidebar on mobile (hamburger menu only)
+- [x] Show sidebar on desktop (always visible)
+- [x] Optimize form inputs for touch
+- [x] Ensure proper spacing for mobile buttons
+
+### Layout Changes
+- [x] Move generated prompt to bottom of form (mobile)
+- [x] Keep generated prompt visible on desktop (sticky)
+- [x] Optimize modal sizes for small screens
+- [x] Remove old header navigation (sidebar replaces it)
