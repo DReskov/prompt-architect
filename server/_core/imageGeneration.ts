@@ -1,6 +1,9 @@
 /**
  * Image generation helper using internal ImageService
  *
+ * Returns generated images as data URLs (base64 encoded).
+ * For production use, consider uploading to S3 and returning the URL.
+ *
  * Example usage:
  *   const { url: imageUrl } = await generateImage({
  *     prompt: "A serene landscape with mountains"
@@ -15,7 +18,6 @@
  *     }]
  *   });
  */
-import { storagePut } from "server/storage";
 import { ENV } from "./env";
 
 export type GenerateImageOptions = {
@@ -78,15 +80,9 @@ export async function generateImage(
     };
   };
   const base64Data = result.image.b64Json;
-  const buffer = Buffer.from(base64Data, "base64");
-
-  // Save to S3
-  const { url } = await storagePut(
-    `generated/${Date.now()}.png`,
-    buffer,
-    result.image.mimeType
-  );
+  // Return base64 data as data URL for immediate use
+  const dataUrl = `data:${result.image.mimeType};base64,${base64Data}`;
   return {
-    url,
+    url: dataUrl,
   };
 }
