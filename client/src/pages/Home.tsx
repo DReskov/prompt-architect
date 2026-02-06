@@ -399,66 +399,66 @@ export default function Home() {
             {/* Left Column - Input */}
             <div className="space-y-3 sm:space-y-4 md:space-y-6">
               {/* Manual Creation Tab */}
-              <TabsContent value="manual" className="mt-0 space-y-6">
+              <TabsContent value="manual" className="mt-0 space-y-3 sm:space-y-4 md:space-y-6">
                 <Card className="bg-card border-border">
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Wand2 className="h-5 w-5 text-primary" />
+                  <CardHeader className="p-3 sm:p-4 md:p-6">
+                    <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
+                      <Wand2 className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
                       Create Your Prompt
                     </CardTitle>
-                    <CardDescription>
+                    <CardDescription className="text-xs sm:text-sm">
                       Fill in the details to generate a perfect prompt
                     </CardDescription>
                   </CardHeader>
-                  <CardContent className="space-y-4">
+                  <CardContent className="p-3 sm:p-4 md:p-6 space-y-2 sm:space-y-3 md:space-y-4">
                     {/* Template Selector */}
                     <TemplateSelector onTemplateSelect={handleTemplateSelect} />
 
                     {/* Scene Description */}
-                    <div className="space-y-2">
-                      <Label htmlFor="scene">Scene Description *</Label>
+                    <div className="space-y-1">
+                      <Label htmlFor="scene" className="text-xs sm:text-sm">Scene Description *</Label>
                       <Textarea
                         id="scene"
                         placeholder="Describe the scene... e.g., Woman walking on a busy Manhattan street"
                         value={sceneDescription}
                         onChange={(e) => setSceneDescription(e.target.value)}
-                        className="min-h-[100px] bg-background/50"
+                        className="min-h-[80px] sm:min-h-[100px] bg-background/50 text-xs sm:text-sm"
                       />
                     </div>
 
                     {/* Outfit */}
-                    <div className="space-y-2">
-                      <Label htmlFor="outfit">Outfit / Clothing</Label>
+                    <div className="space-y-1">
+                      <Label htmlFor="outfit" className="text-xs sm:text-sm">Outfit / Clothing</Label>
                       <Input
                         id="outfit"
                         placeholder="e.g., Elegant pink business suit with white silk blouse"
                         value={outfit}
                         onChange={(e) => setOutfit(e.target.value)}
-                        className="bg-background/50"
+                        className="bg-background/50 text-xs sm:text-sm"
                       />
                     </div>
 
                     {/* Lighting */}
-                    <div className="space-y-2">
-                      <Label htmlFor="lighting">Lighting / Time of Day</Label>
+                    <div className="space-y-1">
+                      <Label htmlFor="lighting" className="text-xs sm:text-sm">Lighting / Time of Day</Label>
                       <Input
                         id="lighting"
                         placeholder="e.g., Golden hour, warm sunlight"
                         value={lighting}
                         onChange={(e) => setLighting(e.target.value)}
-                        className="bg-background/50"
+                        className="bg-background/50 text-xs sm:text-sm"
                       />
                     </div>
 
                     {/* Accessories */}
-                    <div className="space-y-2">
-                      <Label htmlFor="accessories">Accessories (Optional)</Label>
+                    <div className="space-y-1">
+                      <Label htmlFor="accessories" className="text-xs sm:text-sm">Accessories (Optional)</Label>
                       <Input
                         id="accessories"
                         placeholder="e.g., Diamond earrings, designer handbag"
                         value={accessories}
                         onChange={(e) => setAccessories(e.target.value)}
-                        className="bg-background/50"
+                        className="bg-background/50 text-xs sm:text-sm"
                       />
                     </div>
 
