@@ -356,13 +356,13 @@ export default function Home() {
       </header>
 
       {/* Main Content */}
-      <main className="w-full px-4 sm:px-6 md:px-8 py-4 sm:py-6 md:py-10 max-w-7xl mx-auto">
+      <main className="w-full px-2 sm:px-4 md:px-8 py-2 sm:py-4 md:py-8 max-w-7xl mx-auto">
         {/* Hero Section */}
-        <div className="text-center mb-6 sm:mb-8 md:mb-12">
-          <h1 className="text-2xl sm:text-3xl md:text-5xl font-bold mb-3 sm:mb-4">
+        <div className="text-center mb-4 sm:mb-6 md:mb-10">
+          <h1 className="text-lg sm:text-2xl md:text-4xl lg:text-5xl font-bold mb-2 sm:mb-3">
             <span className="gradient-text">Prompt Godzilla</span> Ultimate Edition
           </h1>
-          <p className="text-muted-foreground text-sm sm:text-base md:text-lg lg:text-xl max-w-2xl mx-auto px-2">
+          <p className="text-muted-foreground text-xs sm:text-sm md:text-base lg:text-lg max-w-2xl mx-auto px-1">
             The most powerful prompt generator for AI image creation. 
             Character DNA, Story Mode, Style Presets, and more.
           </p>
@@ -395,9 +395,9 @@ export default function Home() {
             </TabsTrigger>
           </TabsList>
 
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid gap-3 sm:gap-4 md:gap-6 lg:grid-cols-2">
             {/* Left Column - Input */}
-            <div className="space-y-6">
+            <div className="space-y-3 sm:space-y-4 md:space-y-6">
               {/* Manual Creation Tab */}
               <TabsContent value="manual" className="mt-0 space-y-6">
                 <Card className="bg-card border-border">
@@ -570,7 +570,7 @@ export default function Home() {
             </div>
 
             {/* Right Column - Output */}
-            <div className="space-y-6">
+            <div className="space-y-3 sm:space-y-4 md:space-y-6">
               {/* Generated Prompt Display */}
               <Card className="bg-card border-border">
                 <CardHeader>

@@ -22,7 +22,7 @@ export default function PoseSelector({ selectedPose, onPoseSelect }: PoseSelecto
   return (
     <div className="space-y-3">
       <label className="text-base font-medium">Pose / Position</label>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1 sm:gap-2">
         {POSE_OPTIONS.map((pose) => (
           <Button
             key={pose.id}

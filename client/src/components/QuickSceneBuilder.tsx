@@ -91,7 +91,7 @@ export function QuickSceneBuilder({ onBuild }: QuickSceneBuilderProps) {
           Build your scene visually by selecting options
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-3 sm:space-y-4 md:space-y-6">
         {/* Location */}
         <div className="space-y-2">
           <Label className="flex items-center gap-2">
