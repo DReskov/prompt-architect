@@ -369,6 +369,7 @@ export default function Home() {
         </div>
 
         {/* Main Tabs */}
+        <h2 className="sr-only">Prompt Generation Tools</h2>
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 sm:space-y-6">
           <TabsList className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 w-full max-w-full sm:max-w-2xl mx-auto overflow-x-auto">
             <TabsTrigger value="manual" className="gap-2">
@@ -402,10 +403,10 @@ export default function Home() {
               <TabsContent value="manual" className="mt-0 space-y-3 sm:space-y-4 md:space-y-6">
                 <Card className="bg-card border-border">
                   <CardHeader className="p-3 sm:p-4 md:p-6">
-                    <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
+                    <h2 className="flex items-center gap-2 text-sm sm:text-base font-semibold mb-2">
                       <Wand2 className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
                       Create Your Prompt
-                    </CardTitle>
+                    </h2>
                     <CardDescription className="text-xs sm:text-sm">
                       Fill in the details to generate a perfect prompt
                     </CardDescription>
