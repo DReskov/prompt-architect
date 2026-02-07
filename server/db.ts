@@ -428,7 +428,7 @@ export interface TierLimits {
 
 export const TIER_LIMITS: Record<SubscriptionTier, TierLimits> = {
   free: {
-    promptsPerMonth: 10,
+    promptsPerMonth: 10, // 10 prompts per DAY (reset daily)
     cameras: 1,
     lenses: 1,
     lightingSetups: 3,
@@ -513,8 +513,8 @@ export async function getUserPromptsUsedThisMonth(userId: number): Promise<numbe
   const now = new Date();
   const resetDate = new Date(user.monthlyResetDate);
   
-  // Check if we need to reset the counter (new month)
-  if (now.getMonth() !== resetDate.getMonth() || now.getFullYear() !== resetDate.getFullYear()) {
+  // Check if we need to reset the counter (new day)
+  if (now.getDate() !== resetDate.getDate() || now.getMonth() !== resetDate.getMonth() || now.getFullYear() !== resetDate.getFullYear()) {
     await db.update(users).set({ 
       promptsUsedThisMonth: 0, 
       monthlyResetDate: now 

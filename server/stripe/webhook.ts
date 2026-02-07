@@ -3,6 +3,7 @@ import Stripe from "stripe";
 import { getDb } from "../db";
 import { users, subscriptionHistory } from "../../drizzle/schema";
 import { eq } from "drizzle-orm";
+import { notifyOwner } from "../_core/notification";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || "");
 
@@ -127,6 +128,12 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
     });
 
     console.log(`[Stripe] User ${userId} upgraded to PRO until ${currentPeriodEnd}`);
+    
+    // Send notification to user
+    await notifyOwner({
+      title: "🎉 PRO Subscription Activated",
+      content: `User ${customerEmail} has successfully upgraded to PRO! Subscription expires on ${currentPeriodEnd.toLocaleDateString()}.`
+    });
   }
 }
 
@@ -190,4 +197,10 @@ async function handleSubscriptionCanceled(subscription: Stripe.Subscription) {
   });
 
   console.log(`[Stripe] User ${user.id} downgraded to FREE`);
+  
+  // Send notification to user
+  await notifyOwner({
+    title: "📉 PRO Subscription Downgraded",
+    content: `User ${user.email} has canceled their PRO subscription and been downgraded to FREE tier.`
+  });
 }
